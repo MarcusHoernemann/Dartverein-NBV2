@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111826">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Dartverein NBV 2</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./lib/jspdf.umd.min.js"></script>
+  <script defer src="./lib/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="./ledger.js"></script>
+  <script defer src="./model.js"></script>
+  <script defer src="./report.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./pwa.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap brand">
+      <img src="./logo.png" width="46" height="46" alt="">
+      <h1>Dartverein NBV 2</h1>
+      <button id="install" class="secondary" hidden>App installieren</button>
+      <button id="update" class="secondary">Nach Update suchen</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="status" role="status" hidden></p>
+    <div class="toolbar">
+      <label for="day-picker">Spieltag</label>
+      <select id="day-picker"></select>
+      <button id="edit-day">Bearbeiten</button>
+      <button id="new-day">Neuer Spieltag</button>
+      <button id="open-members">Spielerkader</button>
+      <button id="open-backup">Sicherung</button>
+    </div>
+    <nav class="views" aria-label="Ansichten">
+      <button data-view="fine" aria-controls="fine-pane" aria-pressed="true">Strafkasse</button>
+      <button data-view="report" aria-controls="report-pane" aria-pressed="false">Spielbericht</button>
+      <button data-view="both" aria-controls="fine-pane report-pane" aria-pressed="false">Gemeinsam</button>
+      <button data-view="stats" aria-controls="stats-pane" aria-pressed="false">Einsatzstatistik</button>
+    </nav>
+    <div class="toolbar exports" id="day-exports">
+      <button id="fine-pdf">Strafkasse als PDF</button>
+      <button id="report-pdf">Spielbericht als PDF</button>
+      <button id="combined-pdf">Gemeinsames PDF</button>
+    </div>
+    <div id="workspace" class="panes">
+      <section id="fine-pane" class="fine-pane">
+        <iframe id="fine-frame" title="Strafkasse"></iframe>
+      </section>
+      <section id="report-pane" class="panel" hidden>
+        <h2>EDLO-Spielbericht</h2>
+        <form id="report-form" autocomplete="off"></form>
+      </section>
+    </div>
+    <section id="stats-pane" class="panel" hidden>
+      <h2>Ligaeinsätze</h2>
+      <div class="filters">
+        <label>Spieler<select id="stats-player"></select></label>
+        <label>Von<input type="date" id="stats-from"></label>
+        <label>Bis<input type="date" id="stats-to"></label>
+        <button id="stats-pdf">Statistik als PDF</button>
+      </div>
+      <p class="hint">Gezählt werden Spieltage mit Kaderplatz, Startaufstellungen, Reserveplätze und Einzel mit Endstand 2:0 oder 2:1. Eingesetzte Reserven zählen auch bei den gespielten Einzeln.</p>
+      <p id="stats-empty" hidden></p>
+      <div class="table-scroll" tabindex="0" aria-label="Statistiktabelle">
+        <table id="stats-table">
+          <thead><tr><th>Spieler</th><th>Ligaspieltage</th><th>Aufstellungen</th><th>Reserve</th><th>Einzel</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="day-dialog" aria-labelledby="day-title">
+    <form id="day-form">
+      <h2 id="day-title">Spieltag</h2>
+      <label>Name<input id="day-name" required maxlength="100"></label>
+      <label>Datum<input id="day-date" type="date" required></label>
+      <div class="toolbar dialog-actions">
+        <button type="button" data-close>Abbrechen</button>
+        <button class="primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="members-dialog" aria-labelledby="members-title">
+    <h2 id="members-title">Spielerkader</h2>
+    <p class="hint">Hier angelegte Spieler stehen im Spielbericht zur Auswahl. In der Strafkasse kannst du sie bei Bedarf zum Spieltag hinzufügen.</p>
+    <ul id="member-list"></ul>
+    <form id="member-form">
+      <label>Name<input id="member-name" required maxlength="100"></label>
+      <button class="primary">Hinzufügen</button>
+    </form>
+    <div class="toolbar dialog-actions"><button data-close>Schließen</button></div>
+  </dialog>
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <h2 id="backup-title">Datensicherung</h2>
+    <p>Eine JSON-Datei enthält den Kader, alle Spieltage, Buchungen und Spielberichte. Die Einsatzstatistik wird daraus berechnet.</p>
+    <div class="toolbar">
+      <button id="backup-export">JSON exportieren</button>
+      <button id="backup-import">JSON importieren</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      <button data-close>Schließen</button>
+    </div>
+    <p id="backup-status" role="status" hidden></p>
+  </dialog>
+  <noscript>Diese Anwendung benötigt JavaScript.</noscript>
+</body>
+</html>

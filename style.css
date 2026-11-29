@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: #080c14;
+  color: #ecf2f8;
+  --surface: #111826;
+  --control: #1b2738;
+  --border: #3d4d61;
+  --muted: #b3c2d4;
+  --accent: #70e2aa;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea {
+  padding: .48rem .68rem;
+  border: 1px solid var(--border);
+  background: var(--control);
+  border-radius: .5rem;
+  min-width: 0;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .52; cursor: default; }
+button[aria-pressed="true"], .primary { background: var(--accent); color: #0b2117; border-color: var(--accent); font-weight: 650; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0 0 .8rem; }
+h1 { margin: 0 auto 0 0; font-size: clamp(1.2rem, 3vw, 1.65rem); }
+h2 { font-size: 1.35rem; }
+h3 { margin-top: 1.25rem; font-size: 1.08rem; }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--border); }
+.wrap { max-width: 1520px; margin: auto; padding: 1rem; }
+.brand, .toolbar, .views, .filters { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.brand img { object-fit: cover; border-radius: .6rem; }
+.brand .secondary, .exports { font-size: .88rem; }
+.toolbar, .views { margin-bottom: .85rem; }
+.toolbar label { font-weight: 650; }
+#day-picker { max-width: 100%; }
+.views { border-bottom: 1px solid var(--border); padding-bottom: .85rem; }
+.panes { display: grid; gap: .85rem; align-items: start; }
+@media (min-width: 1080px) {
+  .panes.both { grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); }
+}
+.fine-pane { overflow: hidden; border: 1px solid var(--border); border-radius: .8rem; }
+iframe { display: block; width: 100%; height: max(480px, calc(100dvh - 235px)); border: 0; }
+.panel, dialog, #status, #backup-status {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  padding: clamp(.65rem, 2vw, 1.35rem);
+}
+dialog { color: inherit; max-width: min(36rem, 94vw); max-height: 85dvh; }
+dialog::backdrop { background: #02060bdc; }
+.dialog-actions { margin: .85rem 0 0; justify-content: end; }
+#status { margin-bottom: .85rem; }
+.error { color: #ffb3b3; }
+label { min-width: 0; }
+dialog label, .fields label, .filters label { display: grid; gap: .18rem; }
+dialog label + label { margin-top: .65rem; }
+.filters { align-items: end; margin-bottom: .85rem; }
+.hint { color: var(--muted); font-size: .88rem; }
+.fields, .teams { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+.teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+fieldset { min-width: 0; border: 1px solid var(--border); border-radius: .6rem; padding: .55rem; margin: 0; }
+legend { color: var(--accent); font-weight: 650; }
+.roster { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) minmax(4.25rem, .65fr); gap: .3rem; align-items: center; margin-top: .6rem; }
+.roster input, .roster select { width: 100%; padding-inline: .3rem; }
+.roster small { color: var(--muted); }
+.match { display: grid; grid-template-columns: 1.8rem repeat(2, minmax(0, 1fr)); gap: .45rem; align-items: center; padding: .35rem; border-bottom: 1px solid var(--border); }
+.match label { display: flex; gap: .25rem; align-items: center; justify-content: space-between; }
+.match span { overflow-wrap: anywhere; }
+.match select { flex: none; padding: .26rem; }
+.substitutions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .65rem; }
+.substitutions label { display: inline-flex; align-items: center; gap: .38rem; }
+.substitutions select { padding: .22rem; }
+#totals { margin-top: 1rem; font-weight: 700; color: var(--accent); }
+#notes { width: 100%; margin: .7rem 0; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; border-bottom: 1px solid var(--border); padding: .5rem; }
+td:not(:first-child), th:not(:first-child) { text-align: center; }
+#member-form button { margin-top: .5rem; }
+@media (max-width: 650px) {
+  .brand .secondary { font-size: .78rem; }
+  .toolbar button, .toolbar select, .views button { font-size: .86rem; }
+  .teams { grid-template-columns: 1fr; }
+  iframe { height: max(440px, calc(100dvh - 270px)); }
+}

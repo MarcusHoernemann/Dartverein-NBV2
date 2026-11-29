@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+
+<!--
+=================================================================================================
+   ___  ___  _   _    Author:  Marcus Hörnemann
+   |  \/  | | | | |   Project: nbv2-strafkasse
+   | .  . | | |_| |   Version: 0.1.2
+   | |\/| | |  _  |   Date:    2026
+   |_|  |_/ |_| |_/   License: CC BY-NC-SA 4.0
+=================================================================================================
+ Dieser Code darf unter den Bedingungen der CC BY-NC-SA 4.0 Lizenz genutzt und verändert werden.
+ Eine kommerzielle Nutzung ist ausgeschlossen.
+ Veränderte Versionen müssen unter derselben Lizenz geteilt werden.
+ Der Urheberhinweis muss erhalten bleiben.
+=================================================================================================
+-->
+
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080c14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NBV Kasse">
+  <link rel="icon" type="image/png" sizes="192x192" href="./logo.png">
+  <title>NBV Strafkasse</title>
+
+  <!-- Lokale Bibliotheken für vollständige Offline-Nutzung -->
+  <script src="./lib/tailwind.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            board: {
+              dark: '#080c14',
+              card: '#111827',
+              cardHover: '#172236',
+              border: '#1f293d',
+              accent: '#f59e0b',
+              red: '#ef4444',
+              redDark: '#991b1b',
+              green: '#10b981'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons (Lokal) -->
+  <script src="./lib/lucide.min.js"></script>
+  <!-- jsPDF & AutoTable (Lokal) -->
+  <script src="./lib/jspdf.umd.min.js"></script>
+  <script src="./lib/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #080c14; }
+    ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 9999px; }
+
+    body {
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Fast tactile button press animation */
+    .tap-btn {
+      transition: transform 0.08s ease, filter 0.08s ease, box-shadow 0.08s ease;
+    }
+    .tap-btn:active {
+      transform: scale(0.96);
+      filter: brightness(0.9);
+    }
+
+    /* Live dot pulsing */
+    @keyframes liveRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      50% { transform: scale(1.3); opacity: 0.4; }
+      100% { transform: scale(0.9); opacity: 0.9; }
+    }
+    .live-dot {
+      animation: liveRing 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-board-dark text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-red-500 selection:text-white">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-board-card/95 backdrop-blur-md border-b border-board-border px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between shadow-lg">
+    <div class="flex items-center space-x-2.5 sm:space-x-3">
+      <img src="logo.png" alt="Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shrink-0 shadow-md">
+      <div>
+        <h1 class="text-sm sm:text-base font-black tracking-tight text-white leading-tight">
+          NBV STRAFKASSE
+        </h1>
+        <p class="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[170px] sm:max-w-xs" id="session-header-subtitle">Spieltag läuft</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center space-x-1.5 sm:space-x-2">
+      <button onclick="exportToPDF()" class="px-2.5 sm:px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-sm" title="Vollständige PDF exportieren">
+        <i data-lucide="file-down" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">PDF Export</span>
+      </button>
+
+      <button onclick="openSettingsModal()" class="relative p-2 bg-board-border/70 hover:bg-slate-700 active:scale-95 text-slate-300 rounded-xl transition" title="Optionen & Reset">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- DEDICATED LIVE GAME VIEW: STAYS OPEN PERMANENTLY AS LONG AS PLAYER IS PLAYING -->
+  <section id="view-active-game" class="hidden flex-1 max-w-4xl w-full mx-auto p-2.5 sm:p-4 md:p-6 flex flex-col space-y-3 sm:space-y-4">
+
+    <!-- Active Player Control Banner -->
+    <div class="bg-gradient-to-r from-red-950/80 via-board-card to-slate-900 border-2 border-red-500/50 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-2xl relative overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+
+        <!-- Left: Player Info -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-board-dark border-2 border-red-500/70 flex items-center justify-center font-black text-lg sm:text-xl text-amber-400 shadow-inner shrink-0">
+            <span id="active-player-initial">?</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
+              <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-400">AM BOARD</span>
+            </div>
+            <h2 class="text-lg sm:text-2xl font-black text-white tracking-wide truncate" id="active-player-name">Spieler</h2>
+          </div>
+        </div>
+
+        <!-- Right: Current Player Sum & Buttons -->
+        <div class="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-board-border">
+          <div class="text-left sm:text-right pr-1">
+            <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">Strafen</div>
+            <div class="text-lg sm:text-2xl font-black font-mono text-red-400 leading-tight" id="active-player-total">0,00 €</div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Close/Finish Button -->
+            <button onclick="closeActiveGameView()" class="px-3 sm:px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-1 tap-btn shadow-lg">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Fertig</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAPID TAPPING PENALTY BUTTONS -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+          Sofort-Strafen
+        </span>
+        <button onclick="undoActivePlayerLastPenalty()" class="text-[11px] font-semibold text-slate-400 hover:text-amber-400 tap-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-board-card border border-board-border">
+          <i data-lucide="undo-2" class="w-3 h-3"></i>
+          <span>Rückgängig</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
+
+        <!-- Unter 36 Punkte (0,50 €) -->
+        <button onclick="liveBookPenalty(0.50, 'Unter 36 Punkte geworfen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
+          <div class="flex items-center justify-between w-full">
+            <span class="w-6 h-6 rounded-lg bg-red-500/20 text-red-400 font-black text-xs flex items-center justify-center">36</span>
+            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+0,50 €</span>
+          </div>
+          <div class="mt-2">
+            <div class="font-black text-xs sm:text-sm text-white">&lt; 36 Punkte</div>
+            <div class="text-[10px] text-slate-400">Ausrutscher</div>
+          </div>
+        </button>
+
+        <!-- Unter 11 Punkte (1,00 €) -->
+        <button onclick="liveBookPenalty(1.00, 'Unter 11 Punkte geworfen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
+          <div class="flex items-center justify-between w-full">
+            <span class="w-6 h-6 rounded-lg bg-red-500/20 text-red-400 font-black text-xs flex items-center justify-center">11</span>
+            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+1,00 €</span>
+          </div>
+          <div class="mt-2">
+            <div class="font-black text-xs sm:text-sm text-white">&lt; 11 Punkte</div>
+            <div class="text-[10px] text-slate-400">Tiefpunkt</div>
+          </div>
+        </button>
+
+        <!-- Lakritz werfen (1,00 €) -->
+        <button onclick="liveBookPenalty(1.00, 'Lakritz werfen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
+          <div class="flex items-center justify-between w-full">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-black text-xs flex items-center justify-center">🍬</span>
+            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+1,00 €</span>
+          </div>
+          <div class="mt-2">
+            <div class="font-black text-xs sm:text-sm text-white">Lakritz werfen</div>
+            <div class="text-[10px] text-slate-400">Schwarzes Außenfeld</div>
+          </div>
+        </button>
+
+        <!-- Mit Bull-off ausmachen (2,00 €) -->
+        <button onclick="liveBookPenalty(2.00, 'Mit Bull-off ausgemacht')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
+          <div class="flex items-center justify-between w-full">
+            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 font-black text-xs flex items-center justify-center">🎯</span>
+            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+2,00 €</span>
+          </div>
+          <div class="mt-2">
+            <div class="font-black text-xs sm:text-sm text-white">Bull-off</div>
+            <div class="text-[10px] text-slate-400">Ausgemacht mit Ausbullen</div>
+          </div>
+        </button>
+
+        <!-- Ohne Trikot spielen (2,50 €) -->
+        <button onclick="liveBookPenalty(2.50, 'Ohne Trikot spielen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-purple-950/40 border-2 border-board-border hover:border-purple-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md col-span-2">
+          <div class="flex items-center justify-between w-full">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-400 font-black text-xs flex items-center justify-center">👕</span>
+              <span class="font-black text-xs sm:text-sm text-white">Ohne Trikot spielen</span>
+            </div>
+            <span class="font-mono font-black text-xs sm:text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+2,50 €</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1">Vereinstrikot / Dresscode vergessen</div>
+        </button>
+
+        <!-- Quick Custom Penalty Form -->
+        <div class="p-2.5 bg-board-card border-2 border-board-border rounded-xl sm:rounded-2xl flex flex-col justify-center col-span-2 shadow-md">
+          <span class="text-[10px] font-bold uppercase text-slate-400 mb-1">Freie / Sonstige Strafe</span>
+          <div class="flex gap-1.5">
+            <input type="text" id="live-custom-reason" placeholder="z. B. Bouncer..." class="flex-1 min-w-0 bg-board-dark border border-board-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500">
+            <input type="text" id="live-custom-amount" inputmode="decimal" placeholder="€" class="w-16 bg-board-dark border border-board-border rounded-lg px-2 py-1.5 text-xs text-white text-center font-mono placeholder-slate-500 focus:outline-none focus:border-red-500">
+            <button onclick="liveBookCustomPenalty()" class="px-3 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold tap-btn shrink-0">
+              Buchen
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 180 / 171 / 162 Button -->
+      <button onclick="liveTrigger180ForActivePlayer()" class="tap-btn w-full p-2.5 sm:p-3 bg-board-card hover:bg-amber-950/30 border-2 border-amber-500/60 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2 text-white shadow-md text-left">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <span class="text-xs sm:text-sm font-black tracking-tight whitespace-nowrap">180 / 171 / 162</span>
+        </div>
+        <div class="shrink-0 flex items-center gap-1.5 bg-board-dark px-2 py-1 rounded-lg border border-board-border">
+          <span class="font-normal text-[10px] text-amber-200/90">Andere Mitspieler</span>
+          <span class="font-mono font-black text-xs sm:text-sm text-amber-400">+1,00 €</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Live Game Log for this specific active player -->
+    <div class="bg-board-card border border-board-border rounded-xl sm:rounded-2xl p-3 flex-1">
+      <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-board-border">
+        <span class="text-[11px] font-bold uppercase text-slate-400">Verbuchte Strafen</span>
+        <span class="text-[11px] font-mono font-bold text-amber-400" id="active-game-count">0 Strafen</span>
+      </div>
+      <div id="active-player-history" class="space-y-1.5 max-h-40 overflow-y-auto text-xs pr-1">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN DASHBOARD: SHOWN WHEN NO PLAYER IS ACTIVELY CALLED -->
+  <main id="view-dashboard" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Stat Cards Header: 5 Kacheln inklusive Strafgeld-Durchschnitt -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+
+      <!-- Total Pot -->
+      <div class="bg-board-card border border-board-border rounded-2xl p-3.5 flex flex-col justify-between shadow-md">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+          <span>Gesamttopf</span>
+          <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div class="mt-1.5">
+          <span class="text-xl sm:text-2xl font-black text-amber-400 font-mono" id="stat-total-pot">0,00 €</span>
+        </div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 mt-1" id="stat-total-count">0 Strafen verbucht</div>
+      </div>
+
+      <!-- Average Penalty (nur Spieler mit Strafen) -->
+      <div class="bg-board-card border border-board-border rounded-2xl p-3.5 flex flex-col justify-between shadow-md">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+          <span>Beitrag für Nichtspieler</span>
+          <i data-lucide="calculator" class="w-4 h-4 text-purple-400"></i>
+        </div>
+        <div class="mt-1.5">
+          <span class="text-xl sm:text-2xl font-black text-purple-400 font-mono" id="stat-avg-penalty">0,00 €</span>
+        </div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 mt-1" id="stat-avg-subtitle">0 Spieler betroffen</div>
+      </div>
+
+      <!-- Active Players -->
+      <div class="bg-board-card border border-board-border rounded-2xl p-3.5 flex flex-col justify-between shadow-md">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+          <span>Spieler</span>
+          <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+        </div>
+        <div class="mt-1.5">
+          <span class="text-xl sm:text-2xl font-black text-white font-mono" id="stat-player-count">0</span>
+        </div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 mt-1" id="stat-paid-count">0 bezahlt</div>
+      </div>
+
+      <!-- Highest Penalty Payer -->
+      <div class="bg-board-card border border-board-border rounded-2xl p-3.5 flex flex-col justify-between shadow-md">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+          <span>Strafenkönig</span>
+          <i data-lucide="crown" class="w-4 h-4 text-yellow-500"></i>
+        </div>
+        <div class="mt-1.5 truncate">
+          <span class="text-base sm:text-lg font-bold text-red-400 truncate block" id="stat-king-name">-</span>
+        </div>
+        <div class="text-[10px] sm:text-[11px] text-slate-400 mt-1 font-mono" id="stat-king-amount">0,00 €</div>
+      </div>
+
+      <!-- Quick Add Player Button -->
+      <div onclick="openAddPlayerModal()" class="col-span-2 sm:col-span-1 bg-board-card/60 hover:bg-board-card border border-board-border/80 border-dashed rounded-2xl p-3.5 flex flex-col justify-center items-center gap-1 text-center transition cursor-pointer active:scale-95 shadow-md">
+        <div class="w-9 h-9 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+        </div>
+        <span class="text-xs font-bold text-emerald-400">Neuer Spieler</span>
+      </div>
+    </section>
+
+    <!-- Catalog Reference Bar -->
+    <section class="bg-board-card border border-board-border rounded-2xl p-3 sm:p-3.5 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="receipt" class="w-3.5 h-3.5 text-red-400"></i>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Gültiger Strafenkatalog</h2>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 text-xs">
+        <div class="bg-board-dark p-2 rounded-xl border border-board-border flex justify-between items-center">
+          <span class="text-slate-300">&lt; 36 Punkte</span>
+          <span class="text-red-400 font-bold font-mono">0,50 €</span>
+        </div>
+        <div class="bg-board-dark p-2 rounded-xl border border-board-border flex justify-between items-center">
+          <span class="text-slate-300">&lt; 11 Punkte</span>
+          <span class="text-red-400 font-bold font-mono">1,00 €</span>
+        </div>
+        <div class="bg-board-dark p-2 rounded-xl border border-board-border flex justify-between items-center">
+          <span class="text-slate-300">Lakritz</span>
+          <span class="text-red-400 font-bold font-mono">1,00 €</span>
+        </div>
+        <div class="bg-board-dark p-2 rounded-xl border border-board-border flex justify-between items-center">
+          <span class="text-slate-300">Bull-off</span>
+          <span class="text-red-400 font-bold font-mono">2,00 €</span>
+        </div>
+        <div class="bg-board-dark p-2 rounded-xl border border-board-border flex justify-between items-center col-span-2 sm:col-span-1">
+          <span class="text-slate-300">Ohne Trikot</span>
+          <span class="text-red-400 font-bold font-mono">2,50 €</span>
+        </div>
+      </div>
+
+      <!-- 180 / 171 / 162 Clean Row -->
+      <div class="mt-1.5 bg-gradient-to-r from-amber-950/60 via-board-dark to-amber-950/40 p-2 rounded-xl border border-amber-500/40 flex items-center justify-between text-xs">
+        <span class="text-white font-bold tracking-tight">180 / 171 / 162</span>
+        <div class="text-amber-300 font-mono text-xs flex items-center gap-1.5 shrink-0">
+          <span class="font-normal text-[10px] text-amber-200/80">Andere Mitspieler</span>
+          <span class="font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-700/60">+1,00 €</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Players Section -->
+    <section>
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-black text-white">Spieler am Spieltag</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-bold" id="player-badge-count">0</span>
+        </div>
+      </div>
+
+      <!-- Player Cards Container -->
+      <div id="players-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-10 px-4 text-center border-2 border-dashed border-board-border rounded-2xl bg-board-card/40">
+        <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-board-border/60 flex items-center justify-center text-slate-400">
+          <i data-lucide="user-x" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-bold text-white">Noch keine Spieler eingetragen</h3>
+        <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Trage eure Spieler ein, um sie ans Board zu rufen.</p>
+        <button onclick="openAddPlayerModal()" class="mt-3 px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 tap-btn shadow-lg">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          Spieler anlegen
+        </button>
+      </div>
+    </section>
+
+    <!-- Global Audit History Strip -->
+    <section class="bg-board-card border border-board-border rounded-2xl p-3.5 shadow-sm">
+      <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-board-border">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5 text-slate-400"></i>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Buchungsprotokoll</h3>
+        </div>
+        <button onclick="clearHistoryConfirm()" class="text-[11px] text-slate-400 hover:text-red-400 transition flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3 h-3"></i>
+          Historie leeren
+        </button>
+      </div>
+
+      <div id="history-list" class="divide-y border-board-border/70 max-h-48 overflow-y-auto text-xs pr-1">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add New Player -->
+  <div id="add-player-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-board-card border border-board-border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl">
+      <div class="p-4 sm:p-5 border-b border-board-border flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400"></i>
+          Neuen Spieler anlegen
+        </h3>
+        <button onclick="closeModal('add-player-modal')" class="p-1.5 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleCreatePlayer(event)" class="p-4 sm:p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5" for="player-name-input">Spielername / Spitzname</label>
+          <input type="text" id="player-name-input" required placeholder="Name eingeben" class="w-full bg-board-dark border border-board-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('add-player-modal')" class="w-1/2 py-2.5 bg-board-dark hover:bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold transition">
+            Abbrechen
+          </button>
+          <button type="submit" class="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition">
+            Hinzufügen
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Settings & Session Reset -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-board-card border border-board-border rounded-3xl w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-2xl">
+      <div class="p-4 sm:p-5 border-b border-board-border flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="sliders" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-300"></i>
+          Spieltag-Einstellungen <span class="text-xs text-slate-400">v<span id="app-version"></span></span>
+        </h3>
+        <button onclick="closeModal('settings-modal')" class="p-1.5 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold uppercase text-slate-400 mb-1">Spieltag Name</label>
+          <input type="text" id="session-title-input" class="w-full bg-board-dark border border-board-border rounded-xl px-3 py-2 text-sm text-white" placeholder="z. B. Dartabend / Ligaspiel">
+        </div>
+
+
+        <div class="pt-2 border-t border-board-border">
+          <button onclick="openArchive()" class="p-2 bg-board-dark border border-board-border rounded-xl">Spieltagsarchiv</button>
+        </div>
+
+        <div class="pt-2 border-t border-board-border space-y-2">
+          <!-- Neuer Spieltag: Strafen auf 0, Spieler bleiben erhalten -->
+          <button onclick="resetAllFinesOnly()" class="w-full py-2.5 px-3.5 bg-board-dark hover:bg-slate-800 border border-board-border text-amber-400 rounded-xl font-medium flex items-center justify-between transition">
+            <span>Neuer Spieltag (Strafen auf 0, Spieler bleiben)</span>
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Alles löschen inkl. Spieler -->
+          <button onclick="fullResetConfirm()" class="w-full py-2.5 px-3.5 bg-red-950/30 hover:bg-red-900/50 border border-red-900/50 text-red-400 rounded-xl font-medium flex items-center justify-between transition">
+            <span>Strafkasse dieses Spieltags leeren</span>
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-board-border flex justify-end">
+          <button onclick="saveSessionSettings()" class="px-4 py-2 bg-slate-200 hover:bg-white text-slate-950 rounded-xl font-bold">
+            Speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="archive-dialog" aria-labelledby="archive-title" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[85dvh] overflow-y-auto bg-board-card text-white border border-board-border rounded-2xl p-4 backdrop:bg-black/80">
+    <form method="dialog" class="mb-3 flex justify-between items-center">
+      <h2 id="archive-title" class="font-bold">Spieltagsarchiv</h2>
+      <button class="px-2 py-1 bg-board-dark rounded-lg">Schließen</button>
+    </form>
+    <input id="archive-search" type="search" aria-label="Spieltag suchen" placeholder="Name, Datum oder Spieler suchen" oninput="renderArchive()" class="w-full p-2 mb-3 bg-board-dark border border-board-border rounded-lg">
+    <div id="archive-list" class="space-y-2"></div>
+  </dialog>
+
+  <!-- Notification Toast Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-board-card border border-board-border text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+    <div id="toast-icon" class="text-emerald-400">
+      <i data-lucide="check-circle" class="w-5 h-5"></i>
+    </div>
+    <div id="toast-message" class="text-xs font-semibold">Benachrichtigung</div>
+  </div>
+
+  <script src="./ledger.js"></script>
+  <script>
+    const APP_VERSION = '0.2.1';
+    const club = window.parent.ClubApp;
+    let appData;
+    let persistedData;
+    let toastTimeout;
+    let activePlayerId = null;
+
+    function renderSession() {
+      document.getElementById('session-header-subtitle').innerText = appData.sessionTitle + ' • ' + appData.date;
+      document.getElementById('session-title-input').value = appData.sessionTitle;
+      renderAll();
+    }
+
+    function loadData() {
+      appData = club.getFine();
+      persistedData = JSON.stringify(appData);
+      closeActiveGameView();
+      for (const id of ['settings-modal', 'add-player-modal']) closeModal(id);
+      document.getElementById('archive-dialog').close();
+      for (const id of ['live-custom-reason', 'live-custom-amount', 'player-name-input']) {
+        document.getElementById(id).value = '';
+      }
+      renderSession();
+    }
+
+    function saveData() {
+      if (!club.saveFine(appData)) {
+        appData = JSON.parse(persistedData);
+        showToast('Speichern fehlgeschlagen. Änderungen wurden verworfen.', true);
+        return false;
+      }
+      persistedData = JSON.stringify(appData);
+      return true;
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      const toastIcon = document.getElementById('toast-icon');
+
+      toastMsg.innerText = message;
+      if (isError) {
+        toastIcon.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4 text-red-400"></i>';
+      } else {
+        toastIcon.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>';
+      }
+      lucide.createIcons();
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+
+    // OPENS THE DEDICATED LIVE SCORING SCREEN (STAYS OPEN PERMANENTLY)
+    function openPlayerGame(playerId) {
+      const player = appData.players.find(p => p.id === playerId);
+      if (!player || !player.participating) return;
+
+      activePlayerId = playerId;
+
+      document.getElementById('active-player-name').innerText = player.name;
+      document.getElementById('active-player-initial').innerText = player.name.charAt(0).toUpperCase();
+      document.getElementById('active-player-total').innerText = Ledger.money(player.fineCents);
+
+      renderActivePlayerHistory();
+
+      document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('view-active-game').classList.remove('hidden');
+
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeActiveGameView() {
+      activePlayerId = null;
+      document.getElementById('view-active-game').classList.add('hidden');
+      document.getElementById('view-dashboard').classList.remove('hidden');
+      renderAll();
+    }
+
+    function refreshActivePlayer() {
+      const player = appData.players.find(player => player.id === activePlayerId);
+      document.getElementById('active-player-total').innerText = Ledger.money(player.fineCents);
+      renderActivePlayerHistory();
+      lucide.createIcons();
+    }
+
+    function liveBookPenalty(amount, reason) {
+      const player = appData.players.find(player => player.id === activePlayerId);
+      const cents = Ledger.parseMoney(String(amount));
+      if (!player || !Ledger.book(appData, [player], cents, reason)) {
+        showToast('Bitte einen gültigen positiven Betrag eingeben.', true);
+        return false;
+      }
+      if (!saveData()) return false;
+      refreshActivePlayer();
+      showToast(`+${Ledger.money(cents)} gebucht`);
+      return true;
+    }
+
+    function liveBookCustomPenalty() {
+      const reasonInput = document.getElementById('live-custom-reason');
+      const amountInput = document.getElementById('live-custom-amount');
+      if (liveBookPenalty(amountInput.value, reasonInput.value.trim() || 'Sonstige Strafe')) {
+        reasonInput.value = '';
+        amountInput.value = '';
+      }
+    }
+
+    function undoActivePlayerLastPenalty() {
+      if (!Ledger.undo(appData, activePlayerId)) {
+        showToast('Keine Strafe zum Rückgängigmachen.', true);
+        return;
+      }
+      if (!saveData()) return;
+      refreshActivePlayer();
+      showToast('Buchung storniert.');
+    }
+
+    function liveTrigger180ForActivePlayer() {
+      const scorer = appData.players.find(player => player.id === activePlayerId);
+      if (!scorer || !scorer.participating) return;
+      const recipients = appData.players.filter(player => player.participating && player.id !== scorer.id);
+      if (!recipients.length) {
+        showToast('Mindestens 2 Mitspieler erforderlich.', true);
+        return;
+      }
+      if (!Ledger.book(appData, recipients, 100, `180/171/162 durch ${scorer.name}`, scorer.id)) {
+        showToast('Die Gruppenbuchung überschreitet den zulässigen Betrag.', true);
+        return;
+      }
+      if (saveData()) showToast('180/171/162 gebucht. Alle anderen Mitspieler +1,00 €.');
+    }
+
+    function renderActivePlayerHistory() {
+      const container = document.getElementById('active-player-history');
+      const countDisplay = document.getElementById('active-game-count');
+      const player = appData.players.find(p => p.id === activePlayerId);
+
+      container.innerHTML = '';
+
+      if (!player || !player.penalties || player.penalties.length === 0) {
+        countDisplay.innerText = '0 Strafen';
+        container.innerHTML = '<div class="text-slate-500 py-3 italic">Bisher noch keine Strafen. Stark geworfen!</div>';
+        return;
+      }
+
+      countDisplay.innerText = `${penaltyCountLabel(player.penalties.length)} (${Ledger.money(player.fineCents)})`;
+      container.insertAdjacentHTML('beforeend', renderPenaltyBreakdown(player));
+
+      [...player.penalties].reverse().forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'py-1.5 px-2 bg-board-dark/80 rounded-lg flex items-center justify-between border border-board-border/60';
+        item.innerHTML = `
+          <span class="text-slate-200 truncate pr-2">• ${escapeHtml(p.reason)}</span>
+          <span class="font-mono font-bold text-red-400 shrink-0">+${Ledger.money(p.cents)}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function renderAll() {
+      renderStats();
+      renderPlayers();
+      renderHistory();
+      lucide.createIcons();
+    }
+
+    function renderStats() {
+      const stats = Ledger.stats(appData);
+
+      document.getElementById('stat-total-pot').innerText = Ledger.money(stats.total);
+      document.getElementById('stat-total-count').innerText = `${Ledger.money(stats.fineTotal)} Strafen · ${Ledger.money(stats.open)} offen`;
+      document.getElementById('stat-avg-penalty').innerText = Ledger.money(stats.average);
+      document.getElementById('stat-avg-subtitle').innerText = `${stats.finedCount} mit Strafen · ${stats.absentCount} Nichtspieler`;
+      document.getElementById('stat-player-count').innerText = appData.players.length;
+      document.getElementById('stat-paid-count').innerText = `${stats.paidCount} vollständig bezahlt`;
+      document.getElementById('player-badge-count').innerText = appData.players.length;
+      document.getElementById('stat-king-name').innerText = stats.highest?.name || '-';
+      document.getElementById('stat-king-amount').innerText = Ledger.money(stats.highest?.fineCents || 0);
+    }
+
+    function penaltyCountLabel(count) {
+      return count === 1 ? '1 Strafe' : `${count} Strafen`;
+    }
+
+    function renderPenaltyBreakdown(player) {
+      const types = Ledger.breakdown(player);
+      if (!types.length) return '';
+      return `
+        <details class="mt-2 rounded-lg border border-board-border px-2 py-1.5 text-xs text-slate-300">
+          <summary class="cursor-pointer font-semibold">Strafen nach Art</summary>
+          <ul class="mt-1 space-y-1">
+            ${types.map(type => `<li class="flex justify-between gap-2"><span class="min-w-0 break-words">${escapeHtml(type.reason)}</span><span class="shrink-0 font-mono">${type.count}×</span></li>`).join('')}
+          </ul>
+        </details>
+      `;
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById('players-container');
+      const emptyState = document.getElementById('empty-state');
+
+      container.innerHTML = '';
+
+      if (appData.players.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      const { average } = Ledger.stats(appData);
+      appData.players.forEach(player => {
+        const due = Ledger.due(player, average);
+        const open = Ledger.outstanding(player, average);
+        const paid = due > 0 && open === 0;
+        const card = document.createElement('div');
+        card.className = `bg-board-card border ${paid ? 'border-emerald-800/70 bg-emerald-950/10' : 'border-board-border'} rounded-2xl p-3.5 flex flex-col justify-between shadow-lg transition hover:border-slate-600`;
+
+        const penaltyCount = player.penalties ? player.penalties.length : 0;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-board-dark border border-board-border flex items-center justify-center font-black text-sm text-slate-200">
+                  ${escapeHtml(player.name.charAt(0).toUpperCase())}
+                </div>
+                <div>
+                  <h3 class="font-bold text-white text-sm sm:text-base leading-tight">${escapeHtml(player.name)}</h3>
+                  <label class="flex gap-1 items-center text-xs text-slate-300">
+                    <input type="checkbox" ${player.participating ? 'checked' : ''} onchange="setParticipation('${player.id}', this.checked)"> Gespielt
+                  </label>
+                  <span class="text-[10px] text-slate-400">${player.participating ? penaltyCountLabel(penaltyCount) : 'Nichtspieler'}</span>
+                </div>
+              </div>
+
+              <!-- Paid status badge -->
+              <button onclick="editPayment('${player.id}')" title="Zahlung erfassen oder korrigieren" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${paid ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-board-dark text-slate-400 border border-board-border hover:text-white'}">
+                <i data-lucide="${paid ? 'check-check' : 'clock'}" class="w-3.5 h-3.5"></i>
+                <span>${paid ? 'Bezahlt' : 'Zahlung'}</span>
+              </button>
+            </div>
+
+            <!-- Amount Display -->
+            <div class="mt-2.5 p-2.5 bg-board-dark rounded-xl border border-board-border flex items-center justify-between">
+              <span class="text-xs text-slate-400 uppercase font-medium">${player.participating ? 'Strafbetrag' : 'Durchschnittsbeitrag'}</span>
+              <span class="text-lg sm:text-xl font-black font-mono ${due > 0 ? 'text-red-400' : 'text-emerald-400'}">
+                ${Ledger.money(due)}
+              </span>
+            </div>
+          </div>
+
+          <p class="mt-1 text-xs text-slate-300">Gezahlt ${Ledger.money(player.paidCents)} · Offen ${Ledger.money(open)}${player.paidCents > due ? ` · Guthaben ${Ledger.money(player.paidCents - due)}` : ''}</p>
+
+          ${renderPenaltyBreakdown(player)}
+
+          <!-- Actions -->
+          <div class="mt-3 pt-2.5 border-t border-board-border flex items-center gap-2">
+            <button onclick="openPlayerGame('${player.id}')" ${player.participating ? '' : 'disabled'} class="flex-1 py-2 px-3 disabled:opacity-40 bg-red-600 hover:bg-red-500 active:scale-95 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition shadow-md tap-btn">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i>
+              Spieler aufrufen
+            </button>
+            <button onclick="deletePlayerConfirm('${player.id}')" title="Spieler entfernen" class="p-2 bg-board-dark hover:bg-red-950/60 hover:text-red-400 text-slate-400 border border-board-border rounded-xl text-xs transition active:scale-95">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+      container.innerHTML = '';
+
+      if (!appData.history || appData.history.length === 0) {
+        container.innerHTML = '<div class="py-4 text-center text-xs text-slate-500">Noch keine Buchungen erfasst.</div>';
+        return;
+      }
+
+      const recent = [...appData.history].reverse().slice(0, 25);
+      recent.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'py-1.5 flex items-center justify-between text-xs hover:bg-slate-900/50 px-1.5 rounded-lg transition';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 pr-2">
+            <span class="text-slate-500 font-mono text-[10px] shrink-0">${escapeHtml(item.time)}</span>
+            <span class="font-bold text-white shrink-0">${escapeHtml(item.playerName)}</span>
+            <span class="text-slate-400 truncate text-[11px]">• ${escapeHtml(item.reason)}</span>
+          </div>
+          <span class="font-mono font-bold shrink-0 ${item.cents < 0 ? 'text-emerald-400' : 'text-red-400'}">
+            ${item.cents > 0 ? '+' : ''}${Ledger.money(item.cents)}
+          </span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function handleCreatePlayer(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('player-name-input');
+      const name = nameInput.value.trim();
+
+      if (!name) return;
+
+      const id = club.findMember(name) || Ledger.newId();
+      if (appData.players.some(player => player.id === id)) {
+        showToast('Der Spieler ist bereits in der Strafkasse.', true);
+        return;
+      }
+      const player = Ledger.emptyPlayer(id, name);
+      appData.players.push(player);
+      if (!saveData()) return;
+      renderAll();
+      closeModal('add-player-modal');
+      nameInput.value = '';
+      showToast(`Spieler "${name}" angelegt.`);
+    }
+
+    function setParticipation(playerId, participating) {
+      const player = appData.players.find(player => player.id === playerId);
+      if (!player) return;
+      if (!participating && (player.fineCents || player.penalties.length ||
+          appData.players.some(other => other.penalties.some(penalty => penalty.scorerId === playerId)))) {
+        renderAll();
+        showToast('Bitte zuerst die Strafen und Gruppenbuchungen des Spielers stornieren.', true);
+        return;
+      }
+      player.participating = participating;
+      saveData();
+      renderAll();
+    }
+
+    function editPayment(playerId) {
+      const player = appData.players.find(player => player.id === playerId);
+      if (!player) return;
+      const { average } = Ledger.stats(appData);
+      const open = Ledger.outstanding(player, average);
+      const suggested = (Ledger.due(player, average) / 100).toFixed(2).replace('.', ',');
+      const input = window.prompt(`Gesamtbetrag, den ${player.name} für diesen Spieltag bereits gezahlt hat. Offen: ${Ledger.money(open)}.`,
+        open ? suggested : (player.paidCents / 100).toFixed(2).replace('.', ','));
+      if (input === null) return;
+      const paidCents = Ledger.parseMoney(input);
+      if (paidCents === null) {
+        showToast('Bitte einen gültigen Eurobetrag eingeben.', true);
+        return;
+      }
+      if (paidCents === player.paidCents) return;
+      Ledger.log(appData, player, paidCents - player.paidCents, 'Zahlung angepasst');
+      player.paidCents = paidCents;
+      if (!saveData()) return;
+      renderAll();
+      showToast('Zahlung gespeichert.');
+    }
+
+    let pendingConfirmAction = null;
+    function showConfirmationModal(message, onConfirm) {
+      document.getElementById('inline-confirm-modal')?.remove();
+      pendingConfirmAction = onConfirm;
+      const modal = document.createElement('div');
+      modal.id = 'inline-confirm-modal';
+      modal.className = 'fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4';
+      modal.innerHTML = `
+        <div class="bg-board-card border border-board-border rounded-2xl max-w-sm w-full p-4 sm:p-5 space-y-4 shadow-2xl">
+          <p class="text-sm font-semibold text-white">${escapeHtml(message)}</p>
+          <div class="flex gap-2 justify-end">
+            <button onclick="document.getElementById('inline-confirm-modal').remove()" class="px-3 py-1.5 bg-board-dark text-slate-300 rounded-xl text-xs font-semibold">Abbrechen</button>
+            <button onclick="pendingConfirmAction(); document.getElementById('inline-confirm-modal').remove()" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold">Bestätigen</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function deletePlayerConfirm(playerId) {
+      const player = appData.players.find(p => p.id === playerId);
+      if (!player) return;
+
+      if (player.fineCents || player.paidCents || player.penalties.length ||
+          appData.players.some(other => other.penalties.some(penalty => penalty.scorerId === playerId))) {
+        showToast('Spieler mit laufenden Buchungen können erst am nächsten Spieltag entfernt werden.', true);
+        return;
+      }
+      showConfirmationModal(`Möchtest du Spieler "${player.name}" wirklich löschen?`, () => {
+        appData.players = appData.players.filter(p => p.id !== playerId);
+        if (!saveData()) return;
+        renderAll();
+        showToast(`Spieler "${player.name}" entfernt.`);
+      });
+    }
+
+    function clearHistoryConfirm() {
+      showConfirmationModal('Buchungsverlauf leeren? (Die Kontostände der Spieler bleiben erhalten)', () => {
+        appData.history = [];
+        if (!saveData()) return;
+        renderAll();
+        showToast('Historie geleert.');
+      });
+    }
+
+    function resetAllFinesOnly() {
+      showConfirmationModal('Neuen Spieltag starten? Buchungen werden archiviert und die Spielerliste übernommen.', () => {
+        if (!club.nextDay()) return;
+        closeModal('settings-modal');
+      });
+    }
+
+    function fullResetConfirm() {
+      showConfirmationModal('Spielerliste und Buchungen dieses Spieltags in der Strafkasse leeren?', () => {
+        appData.players = [];
+        appData.history = [];
+        if (!saveData()) return;
+        renderSession();
+        closeModal('settings-modal');
+      });
+    }
+
+    function openArchive() {
+      renderArchive();
+      document.getElementById('archive-dialog').showModal();
+    }
+
+    function renderArchive() {
+      const list = document.getElementById('archive-list');
+      const query = document.getElementById('archive-search').value.trim().toLocaleLowerCase('de-DE');
+      list.replaceChildren();
+      for (const session of [...appData.archive].reverse()) {
+        const searchable = [session.sessionTitle, session.date, ...session.players.map(player => player.name)].join(' ');
+        if (!searchable.toLocaleLowerCase('de-DE').includes(query)) continue;
+        const entry = document.createElement('details');
+        entry.className = 'rounded-lg border border-board-border bg-board-dark p-2';
+        const title = document.createElement('summary');
+        const { average, total, open } = Ledger.stats(session);
+        title.textContent = `${session.sessionTitle} · ${session.date} · ${Ledger.money(total)} gesamt · ${Ledger.money(open)} offen`;
+        entry.appendChild(title);
+        for (const player of session.players) {
+          const row = document.createElement('p');
+          const status = player.participating ? '' : ' (Nichtspieler)';
+          row.className = 'mt-1 text-sm text-slate-300';
+          row.textContent = `${player.name}${status} · ${Ledger.money(Ledger.due(player, average))} fällig · ${Ledger.money(player.paidCents)} gezahlt`;
+          entry.appendChild(row);
+          const breakdown = renderPenaltyBreakdown(player);
+          if (breakdown) row.insertAdjacentHTML('afterend', breakdown);
+        }
+        const button = document.createElement('button');
+        button.className = 'mt-2 rounded-lg bg-slate-700 px-2 py-1';
+        button.textContent = 'PDF exportieren';
+        button.addEventListener('click', () => exportToPDF(session));
+        entry.appendChild(button);
+        list.appendChild(entry);
+      }
+      if (!list.childElementCount) list.textContent = 'Keine Spieltage gefunden.';
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openSettingsModal() { openModal('settings-modal'); }
+    function openAddPlayerModal() {
+      document.getElementById('player-name-input').value = '';
+      openModal('add-player-modal');
+      setTimeout(() => document.getElementById('player-name-input').focus(), 100);
+    }
+
+    function saveSessionSettings() {
+      const title = document.getElementById('session-title-input').value.trim();
+      if (title) appData.sessionTitle = title;
+      if (!saveData()) return;
+      renderSession();
+      closeModal('settings-modal');
+      showToast('Einstellungen gespeichert.');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function exportToPDF(session = appData, target) {
+      if (!window.jspdf) {
+        showToast('PDF Bibliothek lädt noch...', true);
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = target || new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const reportDate = session.date;
+      const sessionTitle = session.sessionTitle || 'Dart Spieltag Abrechnung';
+      const stats = Ledger.stats(session);
+
+      // Header Banner
+      doc.setFillColor(17, 24, 39);
+      doc.rect(0, 0, 210, 44, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.text("NBV STRAFKASSE", 14, 19);
+
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(203, 213, 225);
+      doc.text(doc.splitTextToSize(`${sessionTitle} | ${reportDate}`, 104).slice(0, 3), 14, 26);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(245, 158, 11);
+      doc.text(`Gesamttopf: ${Ledger.money(stats.total)}`, 130, 17);
+
+      doc.setFontSize(10);
+      doc.setTextColor(239, 68, 68);
+      doc.text(`Noch offen: ${Ledger.money(stats.open)}`, 130, 24);
+
+      doc.setFontSize(10);
+      doc.setTextColor(192, 132, 252);
+      doc.text(`Beitrag je Nichtspieler: ${Ledger.money(stats.average)}`, 130, 31);
+
+      // Section 1: Overview Table
+      const tableRows = session.players.map(player => [
+        player.name,
+        player.participating ? String(player.penalties.length) : 'Nichtspieler',
+        Ledger.money(Ledger.due(player, stats.average)),
+        Ledger.money(player.paidCents),
+        Ledger.money(Ledger.outstanding(player, stats.average))
+      ]);
+
+      doc.autoTable({
+        startY: 52,
+        head: [['Spieler', 'Strafen', 'Fällig', 'Gezahlt', 'Offen']],
+        body: tableRows,
+        theme: 'striped',
+        headStyles: { fillColor: [220, 38, 38], textColor: 255, fontStyle: 'bold' },
+        styles: { fontSize: 10, cellPadding: 3.5 },
+        columnStyles: {
+          2: { halign: 'right' },
+          3: { halign: 'right' },
+          4: { halign: 'right' }
+        }
+      });
+
+      let currentY = doc.lastAutoTable.finalY + 12;
+
+      const groupedRows = session.players.flatMap(player => Ledger.breakdown(player)
+        .map(type => [player.name, type.reason, String(type.count)]));
+      if (groupedRows.length) {
+        if (currentY > 250) {
+          doc.addPage();
+          currentY = 20;
+        }
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(17, 24, 39);
+        doc.text('Strafen nach Art und Spieler', 14, currentY);
+        doc.autoTable({
+          startY: currentY + 4,
+          head: [['Spieler', 'Strafart', 'Anzahl']],
+          body: groupedRows,
+          theme: 'grid',
+          headStyles: { fillColor: [51, 65, 85], textColor: 255 },
+          columnStyles: { 2: { cellWidth: 24, halign: 'right' } }
+        });
+        currentY = doc.lastAutoTable.finalY + 12;
+      }
+
+      if (currentY > 250) {
+        doc.addPage();
+        currentY = 20;
+      }
+
+      // Section 2: Detailed Breakdown
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(17, 24, 39);
+      doc.text("Detaillierte Einzelaufstellung der Strafen:", 14, currentY);
+      currentY += 4;
+
+      const detailedRows = [];
+      session.players.forEach(p => {
+        if (p.penalties && p.penalties.length > 0) {
+          p.penalties.forEach(pen => {
+            detailedRows.push([p.name, pen.reason, `+${Ledger.money(pen.cents)}`]);
+          });
+        }
+      });
+
+      if (detailedRows.length > 0) {
+        doc.autoTable({
+          startY: currentY,
+          head: [['Spieler', 'Strafengrund', 'Betrag']],
+          body: detailedRows,
+          theme: 'grid',
+          headStyles: { fillColor: [51, 65, 85], textColor: 255 },
+          styles: { fontSize: 9, cellPadding: 2.5 },
+          columnStyles: {
+            0: { cellWidth: 50, fontStyle: 'bold' },
+            1: { cellWidth: 'auto' },
+            2: { cellWidth: 35, halign: 'right' }
+          }
+        });
+        currentY = doc.lastAutoTable.finalY + 12;
+      }
+
+      if (currentY > 230) {
+        doc.addPage();
+        currentY = 20;
+      }
+
+      // Catalog reference table in PDF
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(17, 24, 39);
+      doc.text("Offizieller Strafenkatalog:", 14, currentY);
+      currentY += 4;
+
+      doc.autoTable({
+        startY: currentY,
+        head: [['Regel / Strafe', 'Betrag']],
+        body: [
+          ['Unter 36 Punkte werfen', '0,50 €'],
+          ['Unter 11 Punkte werfen', '1,00 €'],
+          ['Lakritz werfen', '1,00 €'],
+          ['Mit Bull-off ausmachen', '2,00 €'],
+          ['1 Spieler wirft 180, 171 oder 162', 'Alle anderen Mitspieler zahlen je 1,00 €'],
+          ['Ohne Trikot spielen', '2,50 €'],
+          ['Nicht gespielt', 'Durchschnitt der Spieler mit Strafen']
+        ],
+        theme: 'plain',
+        headStyles: { fillColor: [241, 245, 249], textColor: [17, 24, 39], fontStyle: 'bold' },
+        styles: { fontSize: 8.5, cellPadding: 2 }
+      });
+
+      const footerY = doc.lastAutoTable.finalY + 16;
+      if (footerY < 270) {
+        doc.setDrawColor(203, 213, 225);
+        doc.line(14, footerY + 10, 80, footerY + 10);
+        doc.line(120, footerY + 10, 186, footerY + 10);
+
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text("Unterschrift Kassenwart", 14, footerY + 15);
+        doc.text("Unterschrift Mannschaftsführer", 120, footerY + 15);
+      }
+
+      const filename = `NBV_Strafkasse_${reportDate.replace(/[^\p{L}\d]+/gu, '-').replace(/-$/, '')}.pdf`;
+      if (target) return doc;
+      doc.save(filename);
+      showToast(`PDF gespeichert!`);
+    }
+
+
+    window.FineView = {
+      loadData,
+      syncHeader() {
+        const { sessionTitle, date } = club.getFine();
+        Object.assign(appData, { sessionTitle, date });
+        persistedData = JSON.stringify(appData);
+        document.getElementById('session-header-subtitle').innerText = sessionTitle + ' • ' + date;
+      },
+      writePdf(doc) { return exportToPDF(appData, doc); },
+      canReload() {
+        return !document.querySelector('#settings-modal:not(.hidden), #add-player-modal:not(.hidden)') &&
+          !['live-custom-reason', 'live-custom-amount'].some(id => document.getElementById(id)?.value.trim());
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('app-version').textContent = APP_VERSION;
+      if (club) loadData();
+      else location.replace('./');
+    });
+  </script>
+</body>
+</html>

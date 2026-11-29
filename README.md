@@ -1,6 +1,6 @@
 # Dartverein NBV2
 
-Geplante installierbare Vereins-PWA für Strafkasse, Spielbericht und Einsatzstatistik.
+Installierbare Vereins-PWA für Strafkasse, Spielbericht und Einsatzstatistik.
 
 ## Umfang
 
@@ -17,4 +17,19 @@ Geplante installierbare Vereins-PWA für Strafkasse, Spielbericht und Einsatzsta
 - [NBV2-Strafkasse](https://github.com/MarcusHoernemann/nbv2-strafgelder)
 - [Spielberichtsbogen](https://github.com/MarcusHoernemann/spielberichtbogen)
 
-Dieser Stand enthält den Projektumfang. Die Anwendung befindet sich in Vorbereitung.
+## Verwendung
+
+- **Spieltag** verbindet Strafkasse und Spielbericht. Über die Spieltagsauswahl lassen sich auch frühere Spieltage öffnen. Der Kader wird lokal einmal angelegt. Die Aufstellung der eigenen Mannschaft verwendet die Spieler aus diesem Kader.
+- In der **Einsatzstatistik** zählt ein Ligaspieltag pro Spieler, sobald die Person in einem EDLO-Spielbericht auf einem Start- oder Reserveplatz steht. Ein Einzel zählt, sobald ein Endstand von 2:0 oder 2:1 eingetragen ist. Die Wechsel gelten ab dem folgenden Block. Datumsgrenzen zählen einschließlich.
+- Unter **Sicherung** lassen sich alle Daten als geprüfte JSON-Datei exportieren und wiederherstellen. Eine Sicherung aus der bisherigen NBV2-Strafkasse kann zusätzlich importiert werden. Dafür die Sicherung in der bisherigen App exportieren.
+- Über die Schaltflächen **Strafkasse als PDF**, **Spielbericht als PDF** und **Gemeinsames PDF** werden die Daten des ausgewählten Spieltags exportiert. Die Statistik exportiert die gefilterten Tabellenzeilen.
+
+## Installation
+
+Die App öffnen und in Chrome **App installieren** oder im Browsermenü **Zum Startbildschirm hinzufügen** wählen. Auf iPhone und iPad in Safari **Teilen → Zum Home-Bildschirm** verwenden. Nach dem ersten vollständigen Laden steht die App offline zur Verfügung. **Nach Update suchen** prüft neue Versionen, **Jetzt aktualisieren** aktiviert ein bereitstehendes Update.
+
+## Entwicklung
+
+Statische App ohne Build. Lokal mit `python3 -m http.server 8000` starten und `http://localhost:8000/` öffnen. Die Fachlogik mit `node --test` prüfen. Bei einem Release den Cache-Namen in `sw.js` anheben und neue Offline-Dateien in die Precache-Liste aufnehmen. GitHub Pages veröffentlicht aus `main` und `/(root)`.
+
+Strafkasse und EDLO-Spielplan basieren auf den oben verlinkten Anwendungen von Marcus Hörnemann. Die übernommenen und bearbeiteten Teile stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Mitgelieferte Bibliotheken behalten ihre jeweiligen Lizenzhinweise.
