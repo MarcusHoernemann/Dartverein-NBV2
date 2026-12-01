@@ -30,7 +30,8 @@ const ReportView = (() => {
       const nameInput = local
         ? select(key + '.id', memberOptions, slot.id, position + ' Spieler')
         : input(key + '.name', slot.name, position + ' Spieler');
-      return `<span>${position}${index >= 4 ? ' <small>Res.</small>' : ''}</span>${nameInput}
+      const divider = index + 1 === reserveSlots[0] ? '<hr class="roster-divider">' : '';
+      return `${divider}<span>${position}</span>${nameInput}
         ${input(key + '.pass', slot.pass, position + ' Passnummer')}`;
     });
     return `<fieldset><legend>${label}</legend><div class="fields">
