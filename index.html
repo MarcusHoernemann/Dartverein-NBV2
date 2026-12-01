@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111826">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Dart-Spieltag</title>
+  <title>Dartdesk</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -22,7 +22,7 @@
   <header class="masthead">
     <div class="wrap brand">
       <img src="./logo.png" width="46" height="46" alt="">
-      <div class="brand-name"><h1>Dart-Spieltag</h1><p id="club-label" hidden></p></div>
+      <div class="brand-name"><h1>Dartdesk</h1><p id="club-label" hidden></p></div>
       <button id="install" class="secondary" hidden>App installieren</button>
       <button id="update" class="secondary">Nach Update suchen</button>
     </div>
@@ -35,7 +35,6 @@
       <button id="edit-day">Bearbeiten</button>
       <button id="new-day">Neuer Spieltag</button>
       <button id="open-club">Verein</button>
-      <button id="open-members">Spielerkader</button>
       <button id="open-backup">Sicherung</button>
     </div>
     <nav class="views" aria-label="Ansichten">
@@ -95,23 +94,17 @@
     <form id="club-form">
       <h2 id="club-title">Verein</h2>
       <label>Vereinsname<input id="club-name" maxlength="100"></label>
-      <p class="hint">Der Name wird für neue Spielberichte als Name der eigenen Mannschaft vorgeschlagen.</p>
+      <fieldset class="club-roster">
+        <legend>Spielerkader</legend>
+        <div id="member-list"></div>
+        <button id="add-member" type="button">Weiteren Spieler eingeben</button>
+      </fieldset>
       <p id="club-status" role="status" hidden></p>
       <div class="toolbar dialog-actions">
         <button type="button" data-close>Abbrechen</button>
         <button class="primary">Speichern</button>
       </div>
     </form>
-  </dialog>
-  <dialog id="members-dialog aria-labelledby="members-title">
-    <h2 id="members-title">Spielerkader</h2>
-    <p class="hint">Hier angelegte Spieler stehen im Spielbericht zur Auswahl. In der Strafkasse kannst du sie bei Bedarf zum Spieltag hinzufügen.</p>
-    <ul id="member-list"></ul>
-    <form id="member-form">
-      <label>Name<input id="member-name" required maxlength="100"></label>
-      <button class="primary">Hinzufügen</button>
-    </form>
-    <div class="toolbar dialog-actions"><button data-close>Schließen</button></div>
   </dialog>
   <dialog id="backup-dialog" aria-labelledby="backup-title">
     <h2 id="backup-title">Datensicherung</h2>

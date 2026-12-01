@@ -50,8 +50,8 @@
   }
 
   const activeDay = (state = data) => state.days.find(day => day.id === state.activeId);
-  const findMember = name => data.members.find(member =>
-    member.name.toLocaleLowerCase('de-DE') === name.trim().toLocaleLowerCase('de-DE'))?.id;
+  const nameKey = name => name.trim().toLocaleLowerCase('de-DE');
+  const findMember = name => data.members.find(member => nameKey(member.name) === nameKey(name))?.id;
   const clubName = () => data.config.clubName;
   const fineView = () => frame.contentWindow?.FineView;
   const pdfLabel = day => `${model.dateLabel(day.date)} · ${day.title}`;
@@ -174,12 +174,17 @@
     $('day-dialog').showModal();
   }
 
-  function renderMembers() {
-    $('member-list').replaceChildren(...data.members.map(member => {
-      const item = document.createElement('li');
-      item.textContent = member.name;
-      return item;
-    }));
+  function addMemberField(member) {
+    const list = $('member-list');
+    const label = document.createElement('label');
+    label.textContent = `Spieler ${list.children.length + 1}`;
+    const field = document.createElement('input');
+    field.maxLength = 100;
+    field.value = member?.name || '';
+    field.dataset.memberId = member?.id || '';
+    label.append(field);
+    list.append(label);
+    return field;
   }
 
   function statsFilter() {
@@ -232,7 +237,7 @@
         doc.autoTable({ startY: dateY + 6, head: [statsHeaders], body: statRows() });
       }
       const fileNames = { fine: 'Strafkasse', report: 'Spielbericht', both: 'Spieltag', stats: 'Ligaeinsaetze' };
-      doc.save(`Dart-Spieltag-${fileNames[kind]}-${kind === 'stats' ? model.today() : day.date}.pdf`);
+      doc.save(`Dartdesk-${fileNames[kind]}-${kind === 'stats' ? model.today() : day.date}.pdf`);
     } catch {
       status('PDF konnte nicht erstellt werden.', true);
     }
@@ -245,7 +250,7 @@
     }, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Dart-Spieltag-Sicherung-${model.today()}.json`;
+    link.download = `Dartdesk-Sicherung-${model.today()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -320,43 +325,52 @@
 
   $('open-club').onclick = () => {
     $('club-name').value = clubName();
+    $('member-list').replaceChildren();
+    data.members.forEach(addMemberField);
+    addMemberField();
     status('', false, $('club-status'));
     $('club-dialog').showModal();
   };
+  $('add-member').onclick = () => addMemberField().focus();
+  $('club-form').oninput = () => status('', false, $('club-status'));
   $('club-form').onsubmit = event => {
     event.preventDefault();
     const name = $('club-name').value.trim();
     if (!model.validClubName(name)) return;
-    if (!save({ ...data, config: { clubName: name } })) {
-      status('Der Vereinsname konnte nicht gespeichert werden.', true, $('club-status'));
+    const existing = new Map(data.members.map(member => [member.id, member]));
+    const entries = Array.from($('member-list').querySelectorAll('input'), field => ({
+      field, name: field.value.trim(), member: existing.get(field.dataset.memberId)
+    })).filter(entry => entry.member || entry.name);
+    const counts = new Map();
+    for (const entry of entries) {
+      const key = nameKey(entry.name);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const invalid = entries.find(entry => !entry.name ||
+      (nameKey(entry.member?.name || '') !== nameKey(entry.name) && counts.get(nameKey(entry.name)) > 1));
+    if (invalid) {
+      status(invalid.name ? 'Dieser Name ist bereits im Kader.' : 'Bitte gib den Spielernamen ein.',
+        true, $('club-status'));
+      invalid.field.focus();
+      return;
+    }
+    const next = structuredClone(data);
+    next.config.clubName = name;
+    next.members = entries.map(({ member, name }) => member
+      ? { ...member, name } : { id: Ledger.newId(), name, fineRoster: false });
+    const renamed = new Map(entries.filter(({ member, name }) => member && member.name !== name)
+      .map(({ member, name }) => [member.id, name]));
+    model.renameFinePlayers(next, renamed);
+    if (!save(next)) {
+      status('Die Vereinsdaten konnten nicht gespeichert werden.', true, $('club-status'));
       return;
     }
     $('club-dialog').close();
     renderClub();
     renderReport();
-  };
-  $('open-members').onclick = () => {
-    renderMembers();
-    $('members-dialog').showModal();
-  };
-  $('member-form').onsubmit = event => {
-    event.preventDefault();
-    const name = $('member-name').value.trim();
-    if (!name) return;
-    if (findMember(name)) {
-      $('member-name').setCustomValidity('Dieser Spieler ist bereits im Kader.');
-      $('member-name').reportValidity();
-      return;
-    }
-    const next = structuredClone(data);
-    next.members.push({ id: Ledger.newId(), name, fineRoster: false });
-    if (!save(next)) return;
-    $('member-name').value = '';
-    renderMembers();
-    renderReport();
+    if (renamed.size) fineView()?.refreshNames();
     if (view === 'stats') renderStats();
   };
-  $('member-name').oninput = event => event.target.setCustomValidity('');
   $('open-backup').onclick = () => {
     status('', false, $('backup-status'));
     $('backup-dialog').showModal();

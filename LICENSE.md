@@ -1,4 +1,4 @@
-# Dart-Spieltag
+# Dartdesk
 
 Entwickelt von Marcus Hörnemann. Die App steht unter der
 [Creative Commons Namensnennung – Nicht kommerziell – Share Alike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de)

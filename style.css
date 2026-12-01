@@ -85,7 +85,9 @@ td:not(:first-child), th:not(:first-child) { text-align: center; }
 #club-label { color: var(--muted); margin: 0; }
 .app-credit { padding-block: 1rem; color: var(--muted); font-size: .86rem; }
 .app-credit a { color: var(--accent); }
-#member-form button { margin-top: .5rem; }
+#club-dialog { width: min(36rem, 94vw); }
+.club-roster { margin-block: .85rem; }
+#add-member { margin-top: .65rem; }
 @media (max-width: 650px) {
   .brand .secondary { font-size: .78rem; }
   .toolbar button, .toolbar select, .views button { font-size: .86rem; }

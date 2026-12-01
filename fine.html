@@ -24,7 +24,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Strafkasse">
   <link rel="icon" type="image/png" sizes="192x192" href="./logo.png">
-  <title>Dart-Spieltag · Strafkasse</title>
+  <title>Dartdesk · Strafkasse</title>
 
   <!-- Lokale Bibliotheken für vollständige Offline-Nutzung -->
   <script src="./lib/tailwind.js"></script>
@@ -605,6 +605,8 @@
 
     function refreshActivePlayer() {
       const player = appData.players.find(player => player.id === activePlayerId);
+      document.getElementById('active-player-name').innerText = player.name;
+      document.getElementById('active-player-initial').innerText = player.name.charAt(0).toUpperCase();
       document.getElementById('active-player-total').innerText = Ledger.money(player.fineCents);
       renderActivePlayerHistory();
       lucide.createIcons();
@@ -1177,6 +1179,13 @@
 
     window.FineView = {
       loadData,
+      refreshNames() {
+        appData = club.getFine();
+        persistedData = JSON.stringify(appData);
+        renderAll();
+        if (activePlayerId) refreshActivePlayer();
+        if (document.getElementById('archive-dialog').open) renderArchive();
+      },
       syncHeader() {
         const { sessionTitle, date } = club.getFine();
         Object.assign(appData, { sessionTitle, date });

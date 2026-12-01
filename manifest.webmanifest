@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Dart-Spieltag",
-  "short_name": "Dart-Spieltag",
+  "name": "Dartdesk",
+  "short_name": "Dartdesk",
   "description": "Strafkasse, EDLO-Spielbericht und Ligaeinsätze für Dartvereine",
   "lang": "de",
   "start_url": "./",

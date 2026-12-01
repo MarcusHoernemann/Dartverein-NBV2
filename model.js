@@ -119,6 +119,15 @@ const ClubModel = (() => {
     return data;
   }
 
+  function renameFinePlayers(data, names) {
+    if (!names.size) return;
+    for (const { fine } of data.days) {
+      if (!fine) continue;
+      for (const player of fine.players) player.name = names.get(player.id) ?? player.name;
+      for (const item of fine.history) item.playerName = names.get(item.playerId) ?? item.playerName;
+    }
+  }
+
   function fixtures(report) {
     const slots = { home: [1, 2, 3, 4], away: [1, 2, 3, 4] };
     return pairings.map(([home, away], index) => {
@@ -241,7 +250,7 @@ const ClubModel = (() => {
   }
 
   return { sides, reserveSlots, disciplines, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
-    blankFine, memberName, validate, validClubName, upgrade, fixtures, swapSides, importFine, totals, statistics };
+    blankFine, memberName, validate, validClubName, upgrade, renameFinePlayers, fixtures, swapSides, importFine, totals, statistics };
 })();
 
 if (typeof module !== 'undefined') module.exports = ClubModel;

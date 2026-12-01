@@ -1,4 +1,4 @@
-# Dart-Spieltag
+# Dartdesk
 
 Installierbare Vereins-PWA für Strafkasse, Spielbericht und Einsatzstatistik.
 
@@ -20,7 +20,7 @@ Installierbare Vereins-PWA für Strafkasse, Spielbericht und Einsatzstatistik.
 ## Verwendung
 
 - **Spieltag** verbindet Strafkasse und Spielbericht. Über die Spieltagsauswahl lassen sich auch frühere Spieltage öffnen. Der Kader wird lokal einmal angelegt. Heim und Gast haben je vier Start- und fünf Reserveplätze. Die Aufstellung der eigenen Mannschaft verwendet die Spieler aus diesem Kader. Nach jedem der ersten drei Blöcke können pro Mannschaft bis zu vier Spieler eingewechselt werden.
-- Unter **Verein** den Vereinsnamen eintragen. Er erscheint in der App und wird bei neuen Spielberichten für die eigene Mannschaft vorgeschlagen. Bestehende Berichte behalten ihre Mannschaftsnamen.
+- Unter **Verein** können Vereinsname und Spielerkader gemeinsam erfasst und bearbeitet werden. Der Vereinsname erscheint in der App und wird bei neuen Spielberichten für die eigene Mannschaft vorgeschlagen. Namenskorrekturen im Kader erhalten die Zuordnung zu Berichten und Buchungen. Bestehende Berichte behalten ihre Mannschaftsnamen.
 - In der **Einsatzstatistik** zählt ein Ligaspieltag pro Spieler, sobald die Person in einem EDLO-Spielbericht auf einem Start- oder Reserveplatz steht. Ein Einzel zählt, sobald ein Endstand von 2:0 oder 2:1 eingetragen ist. Die Wechsel gelten ab dem folgenden Block. Datumsgrenzen zählen einschließlich.
 - Unter **Sicherung** lassen sich Vereinsname, Kader und alle Spieltage als geprüfte JSON-Datei exportieren und wiederherstellen. Eine Sicherung aus der bisherigen NBV2-Strafkasse kann zusätzlich importiert werden. Dafür die Sicherung in der bisherigen App exportieren.
 - Über die Schaltflächen **Strafkasse als PDF**, **Spielbericht als PDF** und **Gemeinsames PDF** werden die Daten des ausgewählten Spieltags exportiert. Die Statistik exportiert die gefilterten Tabellenzeilen.
@@ -35,7 +35,7 @@ Statische App ohne Build. Lokal mit `python3 -m http.server 8000` starten und `h
 
 ## Urheber und Lizenz
 
-Entwickelt von Marcus Hörnemann. Dart-Spieltag steht unter **CC BY-NC-SA 4.0**.
+Entwickelt von Marcus Hörnemann. Dartdesk steht unter **CC BY-NC-SA 4.0**.
 Nicht kommerzielle Nutzung, Bearbeitung und Weitergabe sind mit Namensnennung,
 Änderungsvermerk und Weitergabe unter gleichen Bedingungen erlaubt.
 Siehe [Lizenz und Quellen](LICENSE.md).
