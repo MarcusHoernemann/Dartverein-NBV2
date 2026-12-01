@@ -69,9 +69,11 @@ legend { color: var(--accent); font-weight: 650; }
 .roster small { color: var(--muted); }
 .roster-divider { grid-column: 1 / -1; width: 100%; height: .25rem; margin: .35rem 0; border: 0; border-radius: .25rem; background: var(--accent); }
 .match { display: grid; grid-template-columns: 1.8rem repeat(2, minmax(0, 1fr)); gap: .45rem; align-items: center; padding: .35rem; border-bottom: 1px solid var(--border); }
-.match label { display: flex; gap: .25rem; align-items: center; justify-content: space-between; }
+.match-side { display: flex; gap: .25rem; align-items: center; justify-content: space-between; }
 .match span { overflow-wrap: anywhere; }
-.match select { flex: none; padding: .26rem; }
+.score-boxes { display: flex; flex: none; gap: .35rem; }
+.score-boxes input { width: 1.3rem; height: 1.3rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.score-boxes input:disabled { cursor: default; }
 .substitutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem 1rem; margin-top: .65rem; }
 .substitutions label { display: flex; flex-wrap: wrap; align-items: center; gap: .38rem; margin-block: .3rem; }
 .substitutions select { padding: .22rem; }

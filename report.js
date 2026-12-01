@@ -49,10 +49,11 @@ const ReportView = (() => {
   function blockHtml(report, members, block, games) {
     const rows = games.slice(block * 4, block * 4 + 4).map((fixture, within) => {
       const index = block * 4 + within;
-      return `<div class="match"><strong>${index + 1}</strong>${sides.map((side, column) => `<label>
+      return `<div class="match"><strong>${index + 1}</strong>${sides.map((side, column) => `<div class="match-side">
         <span data-match="${index}-${side}">${escape(teamPosition(report, side, fixture[side], members))}</span>
-        ${select(`scores.${index}.${column}`, [[0, '0'], [1, '1'], [2, '2']], fixture.score[column],
-          `Spiel ${index + 1} Sätze ${sideLabel(side)}`)}</label>`).join('')}</div>`;
+        <div class="score-boxes">${[1, 2].map(set => `<input type="checkbox" data-score="${index}.${column}"
+          value="${set}" aria-label="Spiel ${index + 1} ${sideLabel(side)}, ${set}. Gewinnsatz">`).join('')}</div>
+        </div>`).join('')}</div>`;
     }).join('');
     const changes = block === 3 ? '' : `<div class="substitutions">${sides.map(side =>
       `<fieldset><legend>Wechsel ${sideLabel(side)}</legend>${report.changes[block][side].map(([out, incoming], index) => {
@@ -90,9 +91,11 @@ const ReportView = (() => {
           teamPosition(report, side, fixture[side], members);
       }
       fixture.score.forEach((value, column) => {
-        const field = form.querySelector(`[data-field="scores.${index}.${column}"]`);
-        field.value = value;
-        field.querySelector('option[value="2"]').disabled = fixture.score[1 - column] === 2;
+        for (const box of form.querySelectorAll(`[data-score="${index}.${column}"]`)) {
+          const set = Number(box.value);
+          box.checked = set <= value;
+          box.disabled = set === 2 && fixture.score[1 - column] === 2;
+        }
       });
     });
     const result = totals(report);
@@ -126,13 +129,25 @@ const ReportView = (() => {
           event.target.value = target.id;
           return;
         }
-        target[keys.at(-1)] = /^(scores|changes)\./.test(field) ? Number(value) : value;
+        target[keys.at(-1)] = field.startsWith('changes.') ? Number(value) : value;
       }
       if (!app.saveReport(report) || field === 'role') render(app.activeDay(), members, clubName);
       else renderResults(report, members);
     }
     form.addEventListener('input', update);
-    form.addEventListener('change', update);
+    form.addEventListener('change', event => {
+      const box = event.target;
+      if (!box.dataset.score) return update(event);
+      const [index, column] = box.dataset.score.split('.').map(Number);
+      const day = app.activeDay();
+      const clubName = app.clubName();
+      const report = day.report || ClubModel.blankReport(clubName);
+      const set = Number(box.value);
+      report.scores[index][column] = box.checked ? set : set - 1;
+      const members = app.members();
+      if (app.saveReport(report)) renderResults(report, members);
+      else render(app.activeDay(), members, clubName);
+    });
   }
 
   function writePdf(doc, day, members) {
