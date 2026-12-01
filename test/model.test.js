@@ -62,3 +62,47 @@ test('Alte Strafkassen-Sicherung übernimmt beide Spieltage und verknüpft gleic
   assert.equal(imported.days[1].fine.history[0].playerId, 'starter');
   assert.equal(imported.days[1].fine.players[0].fineCents, 75);
 });
+
+test('Sechs alte Kaderplätze bleiben in aktiven und archivierten Spielberichten erhalten', () => {
+  const { data, report } = setup();
+  report.home.roster = report.home.roster.slice(0, 6);
+  report.away.roster = report.away.roster.slice(0, 6);
+  report.away.roster[5] = { id: '', name: 'Gastreserve', pass: '123' };
+  const archived = model.newDay('2026-11-24');
+  archived.report = structuredClone(report);
+  data.days.push(archived);
+  const oldReport = structuredClone(report);
+
+  assert.equal(model.validate(data, Ledger), true);
+  model.expandRosters(data);
+  model.expandRosters(data);
+  assert.equal(model.validate(data, Ledger), true);
+  for (const day of data.days) {
+    for (const side of model.sides) {
+      assert.deepEqual(day.report[side].roster.slice(0, 6), oldReport[side].roster);
+      assert.deepEqual(day.report[side].roster.slice(6), Array.from({ length: 3 }, () =>
+        ({ id: '', name: '', pass: '' })));
+    }
+    assert.deepEqual(day.report.changes, oldReport.changes);
+  }
+});
+
+test('Platz 9 kann auf beiden Seiten eingewechselt werden und zählt in der Statistik', () => {
+  const { data, report } = setup();
+  assert.equal(report.home.roster.length, 9);
+  assert.equal(report.away.roster.length, 9);
+  report.home.roster[4].id = '';
+  report.home.roster[8].id = 'reserve';
+  report.away.roster[8].name = 'Gastreserve';
+  report.changes[0].home[0] = [1, 9];
+  report.changes[0].away[0] = [2, 9];
+  report.scores[4] = [2, 1];
+
+  assert.equal(model.validate(data, Ledger), true);
+  assert.deepEqual(model.fixtures(report)[4], { home: 9, away: 9, score: [2, 1], complete: true });
+  assert.deepEqual(model.statistics(data, { player: 'reserve' }), [
+    { id: 'reserve', name: 'Reserve', days: 1, lineup: 0, reserve: 1, singles: 1 }
+  ]);
+  report.changes[0].away[0] = [2, 10];
+  assert.equal(model.validate(data, Ledger), false);
+});

@@ -8,6 +8,9 @@ const ClubModel = (() => {
     [3, 2], [1, 4], [2, 3], [4, 1],
     [1, 3], [2, 4], [3, 1], [4, 2]
   ];
+  const reserveSlots = [5, 6, 7, 8, 9];
+  const rosterSize = reserveSlots.at(-1);
+  const legacyRosterSize = 6;
   const sides = ['home', 'away'];
   const disciplines = ['301 Single out', '301 Master out', '501 Master out', '501 Double out'];
   const reportFields = ['league', 'number', 'highScore', 'highFinish', 'shortGame', 'bullEye', 'notes'];
@@ -24,8 +27,9 @@ const ClubModel = (() => {
     const day = newDay();
     return { activeId: day.id, members: [], days: [day] };
   };
+  const blankSlot = () => ({ id: '', name: '', pass: '' });
   const blankTeam = () => ({
-    name: '', captain: '', roster: Array.from({ length: 6 }, () => ({ id: '', name: '', pass: '' }))
+    name: '', captain: '', roster: Array.from({ length: rosterSize }, blankSlot)
   });
   const blankReport = () => ({
     role: 'home', discipline: disciplines[0],
@@ -55,16 +59,19 @@ const ClubModel = (() => {
       const club = side === report.role;
       if (!team || !string(team.name) || !string(team.captain) ||
           (club && team.captain && !memberIds.has(team.captain))) return false;
-      return exactArray(team.roster, 6, slot => slot && string(slot.name) && string(slot.pass) &&
-        (club ? slot.id === '' || memberIds.has(slot.id) : slot.id === '') &&
-        (club ? slot.name === '' : true)) &&
+      const size = team.roster?.length;
+      return (size === rosterSize || size === legacyRosterSize) &&
+        exactArray(team.roster, size, slot => slot && string(slot.name) && string(slot.pass) &&
+          (club ? slot.id === '' || memberIds.has(slot.id) : slot.id === '') &&
+          (club ? slot.name === '' : true)) &&
         uniqueIds(team.roster.filter(slot => slot.id));
     });
     return teamsValid && exactArray(report.scores, 16, score =>
       exactArray(score, 2, value => inRange(value, 2)) && score[0] + score[1] <= 3) &&
       exactArray(report.changes, 3, change => change && sides.every(side =>
         exactArray(change[side], 2, move => exactArray(move, 2, Number.isInteger) &&
-          inRange(move[0], 4) && [0, 5, 6].includes(move[1]))));
+          inRange(move[0], 4) && (move[1] === 0 ||
+            (reserveSlots.includes(move[1]) && move[1] <= report[side].roster.length)))));
   }
 
   function validate(data, Ledger) {
@@ -79,6 +86,17 @@ const ClubModel = (() => {
         day.fine.history.every(item => memberIds.has(item.playerId)))) &&
       (day.report === null || validateReport(day.report, memberIds))) &&
       uniqueIds(data.days) && data.days.some(day => day.id === data.activeId);
+  }
+
+  function expandRosters(data) {
+    for (const { report } of data.days) {
+      if (!report) continue;
+      for (const side of sides) {
+        const roster = report[side].roster;
+        while (roster.length < rosterSize) roster.push(blankSlot());
+      }
+    }
+    return data;
   }
 
   function fixtures(report) {
@@ -202,8 +220,8 @@ const ClubModel = (() => {
     return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 
-  return { sides, disciplines, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
-    blankFine, memberName, validate, fixtures, swapSides, importFine, totals, statistics };
+  return { sides, reserveSlots, disciplines, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
+    blankFine, memberName, validate, expandRosters, fixtures, swapSides, importFine, totals, statistics };
 })();
 
 if (typeof module !== 'undefined') module.exports = ClubModel;

@@ -2,7 +2,7 @@
 
 const ReportView = (() => {
   const form = document.getElementById('report-form');
-  const { sides, disciplines, fixtures, totals, memberName } = ClubModel;
+  const { sides, reserveSlots, disciplines, fixtures, totals, memberName } = ClubModel;
   const sideLabel = side => side === 'home' ? 'Heim' : 'Gast';
   const slotLabel = (side, slot) => (side === 'home' ? 'H' : 'G') + slot;
   const reportLabels = {
@@ -58,7 +58,7 @@ const ReportView = (() => {
         const key = `changes.${block}.${side}.${index}`;
         const label = `Block ${block + 1} Wechsel ${index + 1} ${sideLabel(side)}`;
         return `<label>${select(key + '.0', [[0, 'Raus'], ...[1, 2, 3, 4].map(slot => [slot, slotLabel(side, slot)])],
-          out, label + ' raus')} → ${select(key + '.1', [[0, 'Rein'], ...[5, 6].map(slot => [slot, slotLabel(side, slot)])],
+          out, label + ' raus')} → ${select(key + '.1', [[0, 'Rein'], ...reserveSlots.map(slot => [slot, slotLabel(side, slot)])],
           incoming, label + ' rein')}</label>`;
       }).join(' ')}</fieldset>`).join('')}</div>`;
     return `<h3>Block ${block + 1}</h3>${rows}${changes}`;

@@ -22,7 +22,7 @@
     if (raw !== null) {
       const stored = JSON.parse(raw);
       if (!model.validate(stored, Ledger)) throw new Error('Ungültiger Datenstand');
-      data = stored;
+      data = model.expandRosters(stored);
     }
   } catch {
     readable = false;
@@ -256,7 +256,7 @@
         ? 'Bisherige Strafkassen-Spieltage zusätzlich importieren?'
         : 'Sicherung wiederherstellen? Kader und alle lokalen Spieltage werden ersetzt.';
       if (!window.confirm(message)) return;
-      if (!save(next, true)) return status('Die Sicherung konnte nicht gespeichert werden.', true, $('backup-status'));
+      if (!save(model.expandRosters(next), true)) return status('Die Sicherung konnte nicht gespeichert werden.', true, $('backup-status'));
       renderAll();
       status('');
       status('Sicherung geladen.', false, $('backup-status'));
