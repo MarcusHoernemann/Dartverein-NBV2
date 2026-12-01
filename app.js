@@ -22,7 +22,7 @@
     if (raw !== null) {
       const stored = JSON.parse(raw);
       if (!model.validate(stored, Ledger)) throw new Error('Ungültiger Datenstand');
-      data = model.expandRosters(stored);
+      data = model.upgrade(stored);
     }
   } catch {
     readable = false;
@@ -52,6 +52,7 @@
   const activeDay = (state = data) => state.days.find(day => day.id === state.activeId);
   const findMember = name => data.members.find(member =>
     member.name.toLocaleLowerCase('de-DE') === name.trim().toLocaleLowerCase('de-DE'))?.id;
+  const clubName = () => data.config.clubName;
   const fineView = () => frame.contentWindow?.FineView;
   const pdfLabel = day => `${model.dateLabel(day.date)} · ${day.title}`;
 
@@ -128,8 +129,13 @@
     $('day-picker').value = data.activeId;
   }
 
+  function renderClub() {
+    $('club-label').textContent = clubName();
+    $('club-label').hidden = !clubName();
+  }
+
   function renderReport() {
-    ReportView.render(activeDay(), data.members);
+    ReportView.render(activeDay(), data.members, clubName());
   }
 
   function refreshExports() {
@@ -139,6 +145,7 @@
   }
 
   function renderAll() {
+    renderClub();
     renderDayPicker();
     renderReport();
     fineView()?.loadData();
@@ -215,14 +222,17 @@
       if (kind === 'stats') {
         const filters = statsFilter();
         doc.setFontSize(18);
-        doc.text('NBV 2 · Ligaeinsätze', 14, 18);
+        doc.text('Ligaeinsätze', 14, 18);
         doc.setFontSize(10);
+        const clubLines = clubName() ? doc.splitTextToSize(clubName(), 182) : [];
+        if (clubLines.length) doc.text(clubLines, 14, 26);
+        const dateY = 26 + clubLines.length * 5;
         doc.text([`Von ${filters.from ? model.dateLabel(filters.from) : 'Beginn'}`,
-          `bis ${filters.to ? model.dateLabel(filters.to) : 'Ende des erfassten Zeitraums'}`].join(' '), 14, 26);
-        doc.autoTable({ startY: 32, head: [statsHeaders], body: statRows() });
+          `bis ${filters.to ? model.dateLabel(filters.to) : 'Ende des erfassten Zeitraums'}`].join(' '), 14, dateY);
+        doc.autoTable({ startY: dateY + 6, head: [statsHeaders], body: statRows() });
       }
       const fileNames = { fine: 'Strafkasse', report: 'Spielbericht', both: 'Spieltag', stats: 'Ligaeinsaetze' };
-      doc.save(`NBV2-${fileNames[kind]}-${kind === 'stats' ? model.today() : day.date}.pdf`);
+      doc.save(`Dart-Spieltag-${fileNames[kind]}-${kind === 'stats' ? model.today() : day.date}.pdf`);
     } catch {
       status('PDF konnte nicht erstellt werden.', true);
     }
@@ -235,7 +245,7 @@
     }, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `NBV2-Sicherung-${model.today()}.json`;
+    link.download = `Dart-Spieltag-Sicherung-${model.today()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -254,9 +264,9 @@
       if (!model.validate(next, Ledger)) throw new Error('Sicherungsdaten');
       const message = backup.format === 'nbv-strafkasse'
         ? 'Bisherige Strafkassen-Spieltage zusätzlich importieren?'
-        : 'Sicherung wiederherstellen? Kader und alle lokalen Spieltage werden ersetzt.';
+        : 'Sicherung wiederherstellen? Vereinsname, Kader und alle lokalen Spieltage werden ersetzt.';
       if (!window.confirm(message)) return;
-      if (!save(model.expandRosters(next), true)) return status('Die Sicherung konnte nicht gespeichert werden.', true, $('backup-status'));
+      if (!save(model.upgrade(next), true)) return status('Die Sicherung konnte nicht gespeichert werden.', true, $('backup-status'));
       renderAll();
       status('');
       status('Sicherung geladen.', false, $('backup-status'));
@@ -267,10 +277,10 @@
 
   window.ClubApp = {
     getFine, saveFine, findMember, activeDay: () => structuredClone(activeDay()),
-    members: () => data.members, saveReport, changeDate, status,
+    members: () => data.members, clubName, saveReport, changeDate, status,
     nextDay: () => createDay(model.today(), activeDay().title, true),
     canReload: () => fineView()?.canReload() !== false &&
-      !document.querySelector('#day-dialog[open], #members-dialog[open]')
+      !document.querySelector('dialog[open]')
   };
 
   ReportView.bind(window.ClubApp);
@@ -308,6 +318,23 @@
     renderAll();
   };
 
+  $('open-club').onclick = () => {
+    $('club-name').value = clubName();
+    status('', false, $('club-status'));
+    $('club-dialog').showModal();
+  };
+  $('club-form').onsubmit = event => {
+    event.preventDefault();
+    const name = $('club-name').value.trim();
+    if (!model.validClubName(name)) return;
+    if (!save({ ...data, config: { clubName: name } })) {
+      status('Der Vereinsname konnte nicht gespeichert werden.', true, $('club-status'));
+      return;
+    }
+    $('club-dialog').close();
+    renderClub();
+    renderReport();
+  };
   $('open-members').onclick = () => {
     renderMembers();
     $('members-dialog').showModal();

@@ -72,8 +72,8 @@ legend { color: var(--accent); font-weight: 650; }
 .match label { display: flex; gap: .25rem; align-items: center; justify-content: space-between; }
 .match span { overflow-wrap: anywhere; }
 .match select { flex: none; padding: .26rem; }
-.substitutions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .65rem; }
-.substitutions label { display: inline-flex; align-items: center; gap: .38rem; }
+.substitutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem 1rem; margin-top: .65rem; }
+.substitutions label { display: flex; flex-wrap: wrap; align-items: center; gap: .38rem; margin-block: .3rem; }
 .substitutions select { padding: .22rem; }
 #totals { margin-top: 1rem; font-weight: 700; color: var(--accent); }
 #notes { width: 100%; margin: .7rem 0; }
@@ -81,6 +81,10 @@ legend { color: var(--accent); font-weight: 650; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; border-bottom: 1px solid var(--border); padding: .5rem; }
 td:not(:first-child), th:not(:first-child) { text-align: center; }
+.brand-name { min-width: 0; overflow-wrap: anywhere; }
+#club-label { color: var(--muted); margin: 0; }
+.app-credit { padding-block: 1rem; color: var(--muted); font-size: .86rem; }
+.app-credit a { color: var(--accent); }
 #member-form button { margin-top: .5rem; }
 @media (max-width: 650px) {
   .brand .secondary { font-size: .78rem; }

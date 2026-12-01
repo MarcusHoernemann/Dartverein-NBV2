@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Dartverein NBV 2",
-  "short_name": "NBV 2",
-  "description": "Strafkasse, EDLO-Spielbericht und Ligaeinsätze für den Dartverein NBV 2",
+  "name": "Dart-Spieltag",
+  "short_name": "Dart-Spieltag",
+  "description": "Strafkasse, EDLO-Spielbericht und Ligaeinsätze für Dartvereine",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

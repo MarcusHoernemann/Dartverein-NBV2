@@ -65,8 +65,8 @@ const ReportView = (() => {
     return `<h3>Block ${block + 1}</h3>${rows}${changes}`;
   }
 
-  function render(day, members) {
-    const report = day.report || ClubModel.blankReport();
+  function render(day, members, clubName) {
+    const report = day.report || ClubModel.blankReport(clubName);
     const games = fixtures(report);
     form.innerHTML = `<div class="fields">
       <label>Mannschaft${select('role', [['home', 'Heim'], ['away', 'Gast']], report.role, 'Mannschaft')}</label>
@@ -107,7 +107,8 @@ const ReportView = (() => {
       if (!field || (event.type === 'input' && (event.target.tagName === 'SELECT' || event.target.type === 'date')) ||
           (event.type === 'change' && event.target.tagName !== 'SELECT' && event.target.type !== 'date')) return;
       const day = app.activeDay();
-      const report = day.report || ClubModel.blankReport();
+      const clubName = app.clubName();
+      const report = day.report || ClubModel.blankReport(clubName);
       const members = app.members();
       const value = event.target.value;
       if (field === 'date') {
@@ -127,7 +128,7 @@ const ReportView = (() => {
         }
         target[keys.at(-1)] = /^(scores|changes)\./.test(field) ? Number(value) : value;
       }
-      if (!app.saveReport(report) || field === 'role') render(app.activeDay(), members);
+      if (!app.saveReport(report) || field === 'role') render(app.activeDay(), members, clubName);
       else renderResults(report, members);
     }
     form.addEventListener('input', update);
@@ -138,8 +139,8 @@ const ReportView = (() => {
     const { report, date, title } = day;
     const result = totals(report);
     doc.setFontSize(17);
-    doc.text('EDLO-Spielbericht · DC NBV 2', 14, 18);
-    const subtitle = [title, ClubModel.dateLabel(date), report.discipline,
+    doc.text('EDLO-Spielbericht', 14, 18);
+    const subtitle = [report[report.role].name, title, ClubModel.dateLabel(date), report.discipline,
       report.league && 'Liga ' + report.league, report.number && 'Spielnr. ' + report.number].filter(Boolean).join(' · ');
     doc.setFontSize(10);
     const subtitleLines = doc.splitTextToSize(subtitle, 182);

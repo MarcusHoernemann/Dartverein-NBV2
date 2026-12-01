@@ -22,9 +22,9 @@
   <meta name="theme-color" content="#080c14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="NBV Kasse">
+  <meta name="apple-mobile-web-app-title" content="Strafkasse">
   <link rel="icon" type="image/png" sizes="192x192" href="./logo.png">
-  <title>NBV Strafkasse</title>
+  <title>Dart-Spieltag · Strafkasse</title>
 
   <!-- Lokale Bibliotheken für vollständige Offline-Nutzung -->
   <script src="./lib/tailwind.js"></script>
@@ -98,7 +98,7 @@
       <img src="logo.png" alt="Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shrink-0 shadow-md">
       <div>
         <h1 class="text-sm sm:text-base font-black tracking-tight text-white leading-tight">
-          NBV STRAFKASSE
+          STRAFKASSE
         </h1>
         <p class="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[170px] sm:max-w-xs" id="session-header-subtitle">Spieltag läuft</p>
       </div>
@@ -1021,12 +1021,12 @@
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(22);
-      doc.text("NBV STRAFKASSE", 14, 19);
+      doc.text("STRAFKASSE", 14, 19);
 
       doc.setFontSize(11);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(203, 213, 225);
-      doc.text(doc.splitTextToSize(`${sessionTitle} | ${reportDate}`, 104).slice(0, 3), 14, 26);
+      doc.text(doc.splitTextToSize([club.clubName(), sessionTitle, reportDate].filter(Boolean).join(' | '), 104).slice(0, 3), 14, 26);
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
@@ -1168,7 +1168,7 @@
         doc.text("Unterschrift Mannschaftsführer", 120, footerY + 15);
       }
 
-      const filename = `NBV_Strafkasse_${reportDate.replace(/[^\p{L}\d]+/gu, '-').replace(/-$/, '')}.pdf`;
+      const filename = `Strafkasse_${reportDate.replace(/[^\p{L}\d]+/gu, '-').replace(/-$/, '')}.pdf`;
       if (target) return doc;
       doc.save(filename);
       showToast(`PDF gespeichert!`);

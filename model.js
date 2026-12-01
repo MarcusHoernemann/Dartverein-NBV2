@@ -8,6 +8,9 @@ const ClubModel = (() => {
     [3, 2], [1, 4], [2, 3], [4, 1],
     [1, 3], [2, 4], [3, 1], [4, 2]
   ];
+  const lineupSize = 4;
+  const legacyChangesPerSide = 2;
+  const blankMove = () => [0, 0];
   const reserveSlots = [5, 6, 7, 8, 9];
   const rosterSize = reserveSlots.at(-1);
   const legacyRosterSize = 6;
@@ -25,18 +28,20 @@ const ClubModel = (() => {
     ({ id: crypto.randomUUID(), date, title, fine: null, report: null });
   const initial = () => {
     const day = newDay();
-    return { activeId: day.id, members: [], days: [day] };
+    return { activeId: day.id, config: { clubName: '' }, members: [], days: [day] };
   };
   const blankSlot = () => ({ id: '', name: '', pass: '' });
   const blankTeam = () => ({
     name: '', captain: '', roster: Array.from({ length: rosterSize }, blankSlot)
   });
-  const blankReport = () => ({
+  const blankReport = (clubName = '') => ({
     role: 'home', discipline: disciplines[0],
     ...Object.fromEntries(reportFields.map(key => [key, ''])),
-    home: { ...blankTeam(), name: 'DC NBV 2' }, away: blankTeam(),
+    home: { ...blankTeam(), name: clubName }, away: blankTeam(),
     scores: pairings.map(() => [0, 0]),
-    changes: Array.from({ length: 3 }, () => ({ home: [[0, 0], [0, 0]], away: [[0, 0], [0, 0]] }))
+    changes: Array.from({ length: 3 }, () => Object.fromEntries(
+      sides.map(side => [side, Array.from({ length: lineupSize }, blankMove)])
+    ))
   });
   const blankFine = (day, members, Ledger) => ({
     sessionTitle: day.title, date: dateLabel(day.date),
@@ -68,14 +73,20 @@ const ClubModel = (() => {
     });
     return teamsValid && exactArray(report.scores, 16, score =>
       exactArray(score, 2, value => inRange(value, 2)) && score[0] + score[1] <= 3) &&
-      exactArray(report.changes, 3, change => change && sides.every(side =>
-        exactArray(change[side], 2, move => exactArray(move, 2, Number.isInteger) &&
-          inRange(move[0], 4) && (move[1] === 0 ||
-            (reserveSlots.includes(move[1]) && move[1] <= report[side].roster.length)))));
+      exactArray(report.changes, 3, change => change && sides.every(side => {
+        const size = change[side]?.length;
+        return (size === lineupSize || size === legacyChangesPerSide) &&
+          exactArray(change[side], size, move => exactArray(move, 2, Number.isInteger) &&
+            inRange(move[0], lineupSize) && (move[1] === 0 ||
+              (reserveSlots.includes(move[1]) && move[1] <= report[side].roster.length)));
+      }));
   }
 
+  const validClubName = value => string(value) && value.length <= 100 && value === value.trim() && !/[\r\n]/.test(value);
+
   function validate(data, Ledger) {
-    if (!data || !Array.isArray(data.members) || !data.members.every(member =>
+    if (!data || (data.config !== undefined && !validClubName(data.config?.clubName)) ||
+        !Array.isArray(data.members) || !data.members.every(member =>
         member && id(member.id) && name(member.name) && typeof member.fineRoster === 'boolean') ||
         !uniqueIds(data.members) || !Array.isArray(data.days) || !data.days.length) return false;
     const memberIds = new Set(data.members.map(member => member.id));
@@ -88,12 +99,21 @@ const ClubModel = (() => {
       uniqueIds(data.days) && data.days.some(day => day.id === data.activeId);
   }
 
-  function expandRosters(data) {
+  function upgrade(data) {
+    if (data.config === undefined) {
+      const latest = [...data.days].reverse().sort((a, b) => b.date.localeCompare(a.date))
+        .find(({ report }) => report?.[report.role].name.trim());
+      const clubName = latest?.report[latest.report.role].name.trim() || '';
+      data.config = { clubName: validClubName(clubName) ? clubName : '' };
+    }
     for (const { report } of data.days) {
       if (!report) continue;
       for (const side of sides) {
         const roster = report[side].roster;
         while (roster.length < rosterSize) roster.push(blankSlot());
+        for (const change of report.changes) {
+          while (change[side].length < lineupSize) change[side].push(blankMove());
+        }
       }
     }
     return data;
@@ -221,7 +241,7 @@ const ClubModel = (() => {
   }
 
   return { sides, reserveSlots, disciplines, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
-    blankFine, memberName, validate, expandRosters, fixtures, swapSides, importFine, totals, statistics };
+    blankFine, memberName, validate, validClubName, upgrade, fixtures, swapSides, importFine, totals, statistics };
 })();
 
 if (typeof module !== 'undefined') module.exports = ClubModel;

@@ -1,10 +1,10 @@
 'use strict';
 
 const prefix = 'dartverein-nbv2-';
-const cacheName = prefix + '1.0.2';
+const cacheName = prefix + '1.1.0';
 const assets = [
   './', './index.html', './fine.html', './style.css', './app.js', './report.js', './model.js',
-  './ledger.js', './pwa.js', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png',
+  './lizenz.html', './ledger.js', './pwa.js', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png',
   './lib/tailwind.js', './lib/lucide.min.js', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'
 ];
 const urls = new Set(assets.map(path => new URL(path, self.registration.scope).href));

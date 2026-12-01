@@ -74,8 +74,8 @@ test('Sechs alte Kaderplätze bleiben in aktiven und archivierten Spielberichten
   const oldReport = structuredClone(report);
 
   assert.equal(model.validate(data, Ledger), true);
-  model.expandRosters(data);
-  model.expandRosters(data);
+  model.upgrade(data);
+  model.upgrade(data);
   assert.equal(model.validate(data, Ledger), true);
   for (const day of data.days) {
     for (const side of model.sides) {
@@ -105,4 +105,44 @@ test('Platz 9 kann auf beiden Seiten eingewechselt werden und zählt in der Stat
   ]);
   report.changes[0].away[0] = [2, 10];
   assert.equal(model.validate(data, Ledger), false);
+});
+
+test('Alte Wechsel und Vereinsnamen werden bei der Migration übernommen', () => {
+  const { data, report } = setup();
+  delete data.config;
+  model.swapSides(report);
+  report.away.name = 'Dartclub Test';
+  for (const change of report.changes) {
+    for (const side of model.sides) change[side].splice(2);
+  }
+  assert.equal(model.validate(data, Ledger), true);
+  model.upgrade(data);
+  assert.deepEqual(data.config, { clubName: 'Dartclub Test' });
+  assert.equal(model.blankReport(data.config.clubName).home.name, 'Dartclub Test');
+  assert.deepEqual(report.changes[0].away, [[1, 5], [0, 0], [0, 0], [0, 0]]);
+  assert.ok(report.changes.every(change => model.sides.every(side => change[side].length === 4)));
+
+  const restored = JSON.parse(JSON.stringify(data));
+  assert.equal(model.validate(restored, Ledger), true);
+  model.upgrade(restored);
+  assert.deepEqual(restored, data);
+  restored.config.clubName = 'x'.repeat(101);
+  assert.equal(model.validate(restored, Ledger), false);
+});
+
+test('Vier Wechsel setzen auf beiden Seiten den gesamten nächsten Block neu auf', () => {
+  const { data, report } = setup();
+  for (let index = 0; index < 4; index++) {
+    const id = 'reserve-' + index;
+    data.members.push({ id, name: 'Reserve ' + index, fineRoster: false });
+    report.home.roster[index + 5].id = id;
+    report.away.roster[index + 5].name = 'Gastreserve ' + index;
+    for (const side of model.sides) report.changes[0][side][index] = [index + 1, index + 6];
+  }
+  assert.equal(model.validate(data, Ledger), true);
+  const games = model.fixtures(report);
+  for (const side of model.sides) {
+    assert.deepEqual(games.slice(0, 4).map(game => game[side]), [1, 2, 3, 4]);
+    assert.deepEqual(games.slice(4, 8).map(game => game[side]).sort(), [6, 7, 8, 9]);
+  }
 });
