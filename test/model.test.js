@@ -146,3 +146,26 @@ test('Vier Wechsel setzen auf beiden Seiten den gesamten nächsten Block neu auf
     assert.deepEqual(games.slice(4, 8).map(game => game[side]).sort(), [6, 7, 8, 9]);
   }
 });
+
+test('Die Strafkasse ergänzt den gemeinsamen Kader ohne bestehende Spieltagsdaten zu ändern', () => {
+  const { data, day } = setup();
+  data.members[1].fineRoster = false;
+  const [starter, reserve] = data.members;
+  day.fine = {
+    sessionTitle: day.title,
+    date: model.dateLabel(day.date),
+    players: [Ledger.emptyPlayer(starter.id, starter.name)],
+    history: []
+  };
+  Ledger.book(day.fine, day.fine.players, 75, 'Test');
+  const stored = structuredClone(day.fine);
+  const fine = model.fineForDay(day, data.members, Ledger);
+  assert.deepEqual(fine.players, [...stored.players, Ledger.emptyPlayer(reserve.id, reserve.name)]);
+  assert.deepEqual(fine.history, stored.history);
+  assert.deepEqual(day.fine, stored);
+  assert.deepEqual(model.fineForDay({ ...day, fine }, data.members, Ledger), fine);
+  const fresh = model.fineForDay(model.newDay(), data.members, Ledger);
+  assert.deepEqual(fresh.players.map(player => [player.id, player.fineCents]), [
+    [starter.id, 0], [reserve.id, 0]
+  ]);
+});

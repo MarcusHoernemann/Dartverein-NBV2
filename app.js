@@ -51,7 +51,6 @@
 
   const activeDay = (state = data) => state.days.find(day => day.id === state.activeId);
   const nameKey = name => name.trim().toLocaleLowerCase('de-DE');
-  const findMember = name => data.members.find(member => nameKey(member.name) === nameKey(name))?.id;
   const clubName = () => data.config.clubName;
   const fineView = () => frame.contentWindow?.FineView;
   const pdfLabel = day => `${model.dateLabel(day.date)} · ${day.title}`;
@@ -59,7 +58,7 @@
   function getFine() {
     const day = activeDay();
     return structuredClone({
-      ...(day.fine || model.blankFine(day, data.members, Ledger)),
+      ...model.fineForDay(day, data.members, Ledger),
       archive: data.days.filter(other => other.id !== day.id && other.fine).map(other => other.fine)
     });
   }
@@ -67,18 +66,6 @@
   function saveFine(session) {
     const next = structuredClone(data);
     const day = activeDay(next);
-    const rosterIds = new Set(session.players.map(player => player.id));
-    const previousIds = new Set((day.fine || model.blankFine(day, next.members, Ledger)).players.map(player => player.id));
-    for (const player of session.players) {
-      const member = next.members.find(member => member.id === player.id);
-      if (member) {
-        if (!previousIds.has(player.id)) member.fineRoster = true;
-      } else next.members.push({ id: player.id, name: player.name, fineRoster: true });
-    }
-    for (const member of next.members) {
-      if (previousIds.has(member.id) && !rosterIds.has(member.id)) member.fineRoster = false;
-    }
-
     day.title = session.sessionTitle;
     day.fine = structuredClone({
       sessionTitle: day.title, date: model.dateLabel(day.date),
@@ -113,9 +100,9 @@
   function createDay(date, title, fromFine = false) {
     const next = structuredClone(data);
     const previous = activeDay(next);
-    if (fromFine && !previous.fine) previous.fine = model.blankFine(previous, next.members, Ledger);
+    if (fromFine) previous.fine = model.fineForDay(previous, next.members, Ledger);
     const day = model.newDay(date, title);
-    if (fromFine) day.fine = model.blankFine(day, next.members, Ledger);
+    if (fromFine) day.fine = model.fineForDay(day, next.members, Ledger);
     next.activeId = day.id;
     next.days.push(day);
     if (!save(next)) return false;
@@ -281,7 +268,7 @@
   }
 
   window.ClubApp = {
-    getFine, saveFine, findMember, activeDay: () => structuredClone(activeDay()),
+    getFine, saveFine, openClub: () => $('open-club').click(), activeDay: () => structuredClone(activeDay()),
     members: () => data.members, clubName, saveReport, changeDate, status,
     nextDay: () => createDay(model.today(), activeDay().title, true),
     canReload: () => fineView()?.canReload() !== false &&
@@ -368,7 +355,7 @@
     $('club-dialog').close();
     renderClub();
     renderReport();
-    if (renamed.size) fineView()?.refreshNames();
+    fineView()?.refreshRoster();
     if (view === 'stats') renderStats();
   };
   $('open-backup').onclick = () => {

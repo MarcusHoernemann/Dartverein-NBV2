@@ -34,7 +34,7 @@
       <select id="day-picker"></select>
       <button id="edit-day">Bearbeiten</button>
       <button id="new-day">Neuer Spieltag</button>
-      <button id="open-club">Verein</button>
+      <button id="open-club">Vereinsname &amp; Spieler</button>
       <button id="open-backup">Sicherung</button>
     </div>
     <nav class="views" aria-label="Ansichten">
@@ -92,10 +92,11 @@
   </dialog>
   <dialog id="club-dialog" aria-labelledby="club-title">
     <form id="club-form">
-      <h2 id="club-title">Verein</h2>
+      <h2 id="club-title">Vereinsname &amp; Spieler</h2>
       <label>Vereinsname<input id="club-name" maxlength="100"></label>
       <fieldset class="club-roster">
         <legend>Spielerkader</legend>
+        <p class="hint">Diese Spieler stehen im Spielbericht und in der Strafkasse zur Verfügung.</p>
         <div id="member-list"></div>
         <button id="add-member" type="button">Weiteren Spieler eingeben</button>
       </fieldset>

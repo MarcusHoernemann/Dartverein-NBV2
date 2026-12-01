@@ -43,11 +43,15 @@ const ClubModel = (() => {
       sides.map(side => [side, Array.from({ length: lineupSize }, blankMove)])
     ))
   });
-  const blankFine = (day, members, Ledger) => ({
-    sessionTitle: day.title, date: dateLabel(day.date),
-    players: members.filter(member => member.fineRoster).map(member => Ledger.emptyPlayer(member.id, member.name)),
-    history: []
-  });
+  function fineForDay(day, members, Ledger) {
+    const fine = day.fine || { sessionTitle: day.title, date: dateLabel(day.date), players: [], history: [] };
+    const existing = new Set(fine.players.map(player => player.id));
+    return {
+      ...fine,
+      players: [...fine.players, ...members.filter(member => !existing.has(member.id))
+        .map(member => Ledger.emptyPlayer(member.id, member.name))]
+    };
+  }
   const memberName = (members, id) => members.find(member => member.id === id)?.name || '';
   const inRange = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
   const exactArray = (value, length, check) => Array.isArray(value) && value.length === length && value.every(check);
@@ -250,7 +254,7 @@ const ClubModel = (() => {
   }
 
   return { sides, reserveSlots, disciplines, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
-    blankFine, memberName, validate, validClubName, upgrade, renameFinePlayers, fixtures, swapSides, importFine, totals, statistics };
+    fineForDay, memberName, validate, validClubName, upgrade, renameFinePlayers, fixtures, swapSides, importFine, totals, statistics };
 })();
 
 if (typeof module !== 'undefined') module.exports = ClubModel;

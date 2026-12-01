@@ -274,7 +274,7 @@
   <!-- MAIN DASHBOARD: SHOWN WHEN NO PLAYER IS ACTIVELY CALLED -->
   <main id="view-dashboard" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 space-y-4">
     <!-- Stat Cards Header: 5 Kacheln inklusive Strafgeld-Durchschnitt -->
-    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
 
       <!-- Total Pot -->
       <div class="bg-board-card border border-board-border rounded-2xl p-3.5 flex flex-col justify-between shadow-md">
@@ -324,13 +324,6 @@
         <div class="text-[10px] sm:text-[11px] text-slate-400 mt-1 font-mono" id="stat-king-amount">0,00 €</div>
       </div>
 
-      <!-- Quick Add Player Button -->
-      <div onclick="openAddPlayerModal()" class="col-span-2 sm:col-span-1 bg-board-card/60 hover:bg-board-card border border-board-border/80 border-dashed rounded-2xl p-3.5 flex flex-col justify-center items-center gap-1 text-center transition cursor-pointer active:scale-95 shadow-md">
-        <div class="w-9 h-9 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-          <i data-lucide="user-plus" class="w-4 h-4"></i>
-        </div>
-        <span class="text-xs font-bold text-emerald-400">Neuer Spieler</span>
-      </div>
     </section>
 
     <!-- Catalog Reference Bar -->
@@ -394,10 +387,10 @@
           <i data-lucide="user-x" class="w-6 h-6"></i>
         </div>
         <h3 class="text-sm font-bold text-white">Noch keine Spieler eingetragen</h3>
-        <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Trage eure Spieler ein, um sie ans Board zu rufen.</p>
-        <button onclick="openAddPlayerModal()" class="mt-3 px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 tap-btn shadow-lg">
+        <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Der Spielerkader wird automatisch für die Strafkasse übernommen.</p>
+        <button onclick="club.openClub()" class="mt-3 px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 tap-btn shadow-lg">
           <i data-lucide="user-plus" class="w-4 h-4"></i>
-          Spieler anlegen
+          Vereinsname &amp; Spieler
         </button>
       </div>
     </section>
@@ -420,37 +413,6 @@
       </div>
     </section>
   </main>
-
-  <!-- Modal: Add New Player -->
-  <div id="add-player-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-board-card border border-board-border rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl">
-      <div class="p-4 sm:p-5 border-b border-board-border flex items-center justify-between">
-        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-          <i data-lucide="user-plus" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400"></i>
-          Neuen Spieler anlegen
-        </h3>
-        <button onclick="closeModal('add-player-modal')" class="p-1.5 text-slate-400 hover:text-white rounded-lg">
-          <i data-lucide="x" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </button>
-      </div>
-
-      <form onsubmit="handleCreatePlayer(event)" class="p-4 sm:p-5 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5" for="player-name-input">Spielername / Spitzname</label>
-          <input type="text" id="player-name-input" required placeholder="Name eingeben" class="w-full bg-board-dark border border-board-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-        </div>
-
-        <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeModal('add-player-modal')" class="w-1/2 py-2.5 bg-board-dark hover:bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold transition">
-            Abbrechen
-          </button>
-          <button type="submit" class="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition">
-            Hinzufügen
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <!-- Modal: Settings & Session Reset -->
   <div id="settings-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
@@ -535,9 +497,9 @@
       appData = club.getFine();
       persistedData = JSON.stringify(appData);
       closeActiveGameView();
-      for (const id of ['settings-modal', 'add-player-modal']) closeModal(id);
+      closeModal('settings-modal');
       document.getElementById('archive-dialog').close();
-      for (const id of ['live-custom-reason', 'live-custom-amount', 'player-name-input']) {
+      for (const id of ['live-custom-reason', 'live-custom-amount']) {
         document.getElementById(id).value = '';
       }
       renderSession();
@@ -789,9 +751,6 @@
               <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i>
               Spieler aufrufen
             </button>
-            <button onclick="deletePlayerConfirm('${player.id}')" title="Spieler entfernen" class="p-2 bg-board-dark hover:bg-red-950/60 hover:text-red-400 text-slate-400 border border-board-border rounded-xl text-xs transition active:scale-95">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
           </div>
         `;
         container.appendChild(card);
@@ -823,27 +782,6 @@
         `;
         container.appendChild(row);
       });
-    }
-
-    function handleCreatePlayer(e) {
-      e.preventDefault();
-      const nameInput = document.getElementById('player-name-input');
-      const name = nameInput.value.trim();
-
-      if (!name) return;
-
-      const id = club.findMember(name) || Ledger.newId();
-      if (appData.players.some(player => player.id === id)) {
-        showToast('Der Spieler ist bereits in der Strafkasse.', true);
-        return;
-      }
-      const player = Ledger.emptyPlayer(id, name);
-      appData.players.push(player);
-      if (!saveData()) return;
-      renderAll();
-      closeModal('add-player-modal');
-      nameInput.value = '';
-      showToast(`Spieler "${name}" angelegt.`);
     }
 
     function setParticipation(playerId, participating) {
@@ -899,23 +837,6 @@
         </div>
       `;
       document.body.appendChild(modal);
-    }
-
-    function deletePlayerConfirm(playerId) {
-      const player = appData.players.find(p => p.id === playerId);
-      if (!player) return;
-
-      if (player.fineCents || player.paidCents || player.penalties.length ||
-          appData.players.some(other => other.penalties.some(penalty => penalty.scorerId === playerId))) {
-        showToast('Spieler mit laufenden Buchungen können erst am nächsten Spieltag entfernt werden.', true);
-        return;
-      }
-      showConfirmationModal(`Möchtest du Spieler "${player.name}" wirklich löschen?`, () => {
-        appData.players = appData.players.filter(p => p.id !== playerId);
-        if (!saveData()) return;
-        renderAll();
-        showToast(`Spieler "${player.name}" entfernt.`);
-      });
     }
 
     function clearHistoryConfirm() {
@@ -984,12 +905,6 @@
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function openSettingsModal() { openModal('settings-modal'); }
-    function openAddPlayerModal() {
-      document.getElementById('player-name-input').value = '';
-      openModal('add-player-modal');
-      setTimeout(() => document.getElementById('player-name-input').focus(), 100);
-    }
-
     function saveSessionSettings() {
       const title = document.getElementById('session-title-input').value.trim();
       if (title) appData.sessionTitle = title;
@@ -1179,7 +1094,7 @@
 
     window.FineView = {
       loadData,
-      refreshNames() {
+      refreshRoster() {
         appData = club.getFine();
         persistedData = JSON.stringify(appData);
         renderAll();
@@ -1194,7 +1109,7 @@
       },
       writePdf(doc) { return exportToPDF(appData, doc); },
       canReload() {
-        return !document.querySelector('#settings-modal:not(.hidden), #add-player-modal:not(.hidden)') &&
+        return !document.querySelector('#settings-modal:not(.hidden)') &&
           !['live-custom-reason', 'live-custom-amount'].some(id => document.getElementById(id)?.value.trim());
       }
     };
