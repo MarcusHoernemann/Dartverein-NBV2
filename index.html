@@ -90,11 +90,13 @@
   <dialog id="day-dialog" aria-labelledby="day-title">
     <form id="day-form">
       <h2 id="day-title">Spieltag</h2>
+      <p id="day-start-hint" class="hint" hidden>Strafkasse und Spielbericht beginnen ohne Einträge.
+        Der bisherige Spieltag bleibt in der Auswahl. Seine PDFs kannst du jederzeit nachträglich exportieren.</p>
       <label>Name<input id="day-name" required maxlength="100"></label>
       <label>Datum<input id="day-date" type="date" required></label>
       <div class="toolbar dialog-actions">
         <button type="button" data-close>Abbrechen</button>
-        <button class="primary">Speichern</button>
+        <button id="day-submit" class="primary">Speichern</button>
       </div>
     </form>
   </dialog>

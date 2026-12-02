@@ -97,12 +97,9 @@
     return true;
   }
 
-  function createDay(date, title, fromFine = false) {
+  function createDay(date, title) {
     const next = structuredClone(data);
-    const previous = activeDay(next);
-    if (fromFine) previous.fine = model.fineForDay(previous, next.members, Ledger);
     const day = model.newDay(date, title);
-    if (fromFine) day.fine = model.fineForDay(day, next.members, Ledger);
     next.activeId = day.id;
     next.days.push(day);
     if (!save(next)) return false;
@@ -158,6 +155,8 @@
     editingDay = edit;
     const day = activeDay();
     $('day-title').textContent = edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag';
+    $('day-start-hint').hidden = edit;
+    $('day-submit').textContent = edit ? 'Speichern' : 'Spieltag starten';
     $('day-name').value = edit ? day.title : 'Dart Spieltag';
     $('day-date').value = edit ? day.date : model.today();
     $('day-dialog').showModal();
@@ -272,7 +271,6 @@
   window.ClubApp = {
     getFine, saveFine, openClub: () => $('open-club').click(), activeDay: () => structuredClone(activeDay()),
     members: () => data.members, clubName, saveReport, changeDate, status,
-    nextDay: () => createDay(model.today(), activeDay().title, true),
     canReload: () => fineView()?.canReload() !== false &&
       !document.querySelector('dialog[open]')
   };
