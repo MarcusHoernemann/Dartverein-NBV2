@@ -115,6 +115,7 @@ const ClubModel = (() => {
         !uniqueIds(data.members) || !Array.isArray(data.days) || !data.days.length) return false;
     const memberIds = new Set(data.members.map(member => member.id));
     return data.days.every(day => day && id(day.id) && validDate(day.date) && name(day.title) &&
+      (day.statsExcluded === undefined || typeof day.statsExcluded === 'boolean') &&
       (day.fine === null || (day.fine.sessionTitle === day.title && day.fine.date === dateLabel(day.date) &&
         Ledger.validate({ ...day.fine, archive: [] }) &&
         day.fine.players.every(player => memberIds.has(player.id)) &&
@@ -258,7 +259,7 @@ const ClubModel = (() => {
       .map(member => [member.id, { id: member.id, name: member.name, days: 0, lineup: 0, reserve: 0, singles: 0 }]));
     for (const day of data.days) {
       const { report, date } = day;
-      if (!report || (from && date < from) || (to && date > to)) continue;
+      if (!report || day.statsExcluded || (from && date < from) || (to && date > to)) continue;
       const roster = report[report.role].roster;
       const lineup = new Set(roster.slice(0, 4).map(slot => slot.id));
       const reserves = new Set(roster.slice(4).map(slot => slot.id));

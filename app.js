@@ -200,6 +200,7 @@
       : rows.length ? '' : 'Im Spielerkader sind noch keine Spieler eingetragen.';
     status(message, rows === null, $('stats-empty'));
     $('stats-pdf').disabled = !rows?.length;
+    $('stats-reset').disabled = !readable || !data.days.some(day => day.report && !day.statsExcluded);
     $('stats-table').hidden = !rows?.length;
     $('stats-table').tBodies[0].replaceChildren(...(rows || []).map(values => {
       const row = document.createElement('tr');
@@ -422,6 +423,17 @@
     button.onclick = () => changeView(button.dataset.view);
   });
   for (const field of ['stats-from', 'stats-to', 'stats-player']) $(field).onchange = renderStats;
+  $('stats-reset').onclick = () => {
+    if (!window.confirm('Komplette Einsatzstatistik auf null setzen? Das gilt für alle Spieler und Zeiträume. Die Spielberichte und Strafkassenbuchungen bleiben gespeichert.')) return;
+    const next = structuredClone(data);
+    for (const day of next.days) {
+      if (day.report) day.statsExcluded = true;
+    }
+    if (!save(next)) return;
+    for (const field of ['stats-from', 'stats-to', 'stats-player']) $(field).value = '';
+    renderStats();
+    status('Die Einsatzstatistik wurde auf null gesetzt. Neue Spielberichte werden wieder gezählt.');
+  };
   for (const [id, kind] of Object.entries({
     'fine-pdf': 'fine', 'report-pdf': 'report', 'combined-pdf': 'both', 'stats-pdf': 'stats'
   })) $(id).onclick = () => exportPdf(kind);

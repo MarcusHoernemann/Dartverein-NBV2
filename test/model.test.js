@@ -192,3 +192,20 @@ test('Ligaangaben und bis zu zehn Strafregeln werden mit der Konfig gesichert', 
   data.config.penalties[0].cents = 0;
   assert.equal(model.validate(data, Ledger), false);
 });
+
+test('Nach dem Statistikreset zählen neue Spielberichte auch am gleichen Datum', () => {
+  const { data, day, report } = setup();
+  report.scores[0] = [2, 0];
+  const before = model.statistics(data, { player: 'starter' })[0];
+  day.statsExcluded = true;
+  const restored = model.upgrade(JSON.parse(JSON.stringify(data)));
+  assert.equal(model.validate(restored, Ledger), true);
+  assert.deepEqual(restored.days[0].report, report);
+  assert.equal(model.statistics(restored, { player: 'starter', from: day.date })[0].days, 0);
+  assert.equal(model.statistics(restored, { player: 'starter' })[0].singles, 0);
+
+  const next = model.newDay(day.date);
+  next.report = structuredClone(report);
+  restored.days.push(next);
+  assert.deepEqual(model.statistics(restored, { player: 'starter', to: day.date })[0], before);
+});
