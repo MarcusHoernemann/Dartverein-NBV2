@@ -60,11 +60,18 @@ h3 { margin-top: 1.25rem; font-size: 1.08rem; }
 #edit-day:hover { color: var(--accent); }
 .views { border-bottom: 1px solid var(--border); padding-bottom: .85rem; }
 .panes { display: grid; gap: .85rem; align-items: start; }
+.fine-pane { overflow: hidden; border: 1px solid var(--border); border-radius: .8rem; }
+iframe {
+  --frame-height: max(480px, calc(100dvh - 235px));
+  display: block;
+  width: 100%;
+  height: var(--frame-height);
+  border: 0;
+}
 @media (min-width: 1080px) {
   .panes.both { grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); }
+  .panes.both iframe { height: calc(2 * var(--frame-height)); }
 }
-.fine-pane { overflow: hidden; border: 1px solid var(--border); border-radius: .8rem; }
-iframe { display: block; width: 100%; height: max(480px, calc(100dvh - 235px)); border: 0; }
 .panel, dialog, #status, #backup-status {
   background: var(--surface);
   border: 1px solid var(--border);
