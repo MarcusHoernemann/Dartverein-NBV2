@@ -104,12 +104,6 @@
       </div>
     </div>
 
-    <!-- Header Actions -->
-    <div class="flex items-center space-x-1.5 sm:space-x-2">
-      <button onclick="openSettingsModal()" class="relative p-2 bg-board-border/70 hover:bg-slate-700 active:scale-95 text-slate-300 rounded-xl transition" title="Optionen & Reset">
-        <i data-lucide="settings" class="w-4 h-4"></i>
-      </button>
-    </div>
   </header>
 
   <!-- DEDICATED LIVE GAME VIEW: STAYS OPEN PERMANENTLY AS LONG AS PLAYER IS PLAYING -->
@@ -324,48 +318,10 @@
         <!-- Rendered dynamically -->
       </div>
     </section>
+    <button type="button" onclick="openArchive()" class="px-2.5 py-1.5 text-xs text-slate-400 hover:text-white underline">
+      Spieltagsarchiv
+    </button>
   </main>
-
-  <!-- Modal: Settings & Session Reset -->
-  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-board-card border border-board-border rounded-3xl w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-2xl">
-      <div class="p-4 sm:p-5 border-b border-board-border flex items-center justify-between">
-        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-          <i data-lucide="sliders" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-300"></i>
-          Spieltag-Einstellungen <span class="text-xs text-slate-400">v<span id="app-version"></span></span>
-        </h3>
-        <button onclick="closeModal('settings-modal')" class="p-1.5 text-slate-400 hover:text-white rounded-lg">
-          <i data-lucide="x" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-5 space-y-4 text-xs">
-        <div>
-          <label class="block font-semibold uppercase text-slate-400 mb-1">Spieltag Name</label>
-          <input type="text" id="session-title-input" class="w-full bg-board-dark border border-board-border rounded-xl px-3 py-2 text-sm text-white" placeholder="z. B. Dartabend / Ligaspiel">
-        </div>
-
-
-        <div class="pt-2 border-t border-board-border">
-          <button onclick="openArchive()" class="p-2 bg-board-dark border border-board-border rounded-xl">Spieltagsarchiv</button>
-        </div>
-
-        <div class="pt-2 border-t border-board-border space-y-2">
-          <!-- Alles löschen inkl. Spieler -->
-          <button onclick="fullResetConfirm()" class="w-full py-2.5 px-3.5 bg-red-950/30 hover:bg-red-900/50 border border-red-900/50 text-red-400 rounded-xl font-medium flex items-center justify-between transition">
-            <span>Strafkasse dieses Spieltags leeren</span>
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <div class="pt-2 border-t border-board-border flex justify-end">
-          <button onclick="saveSessionSettings()" class="px-4 py-2 bg-slate-200 hover:bg-white text-slate-950 rounded-xl font-bold">
-            Speichern
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <dialog id="archive-dialog" aria-labelledby="archive-title" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[85dvh] overflow-y-auto bg-board-card text-white border border-board-border rounded-2xl p-4 backdrop:bg-black/80">
     <form method="dialog" class="mb-3 flex justify-between items-center">
@@ -386,7 +342,6 @@
 
   <script src="./ledger.js"></script>
   <script>
-    const APP_VERSION = '0.2.1';
     const club = window.parent.ClubApp;
     let appData;
     let persistedData;
@@ -395,7 +350,6 @@
 
     function renderSession() {
       document.getElementById('session-header-subtitle').innerText = appData.sessionTitle + ' • ' + appData.date;
-      document.getElementById('session-title-input').value = appData.sessionTitle;
       renderAll();
     }
 
@@ -403,8 +357,9 @@
       appData = club.getFine();
       persistedData = JSON.stringify(appData);
       closeActiveGameView();
-      closeModal('settings-modal');
       document.getElementById('archive-dialog').close();
+      document.getElementById('inline-confirm-modal')?.remove();
+      pendingConfirmAction = null;
       renderSession();
     }
 
@@ -756,16 +711,6 @@
       });
     }
 
-    function fullResetConfirm() {
-      showConfirmationModal('Spielerliste und Buchungen dieses Spieltags in der Strafkasse leeren?', () => {
-        appData.players = [];
-        appData.history = [];
-        if (!saveData()) return;
-        renderSession();
-        closeModal('settings-modal');
-      });
-    }
-
     function openArchive() {
       renderArchive();
       document.getElementById('archive-dialog').showModal();
@@ -801,18 +746,6 @@
         list.appendChild(entry);
       }
       if (!list.childElementCount) list.textContent = 'Keine Spieltage gefunden.';
-    }
-
-    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function openSettingsModal() { openModal('settings-modal'); }
-    function saveSessionSettings() {
-      const title = document.getElementById('session-title-input').value.trim();
-      if (title) appData.sessionTitle = title;
-      if (!saveData()) return;
-      renderSession();
-      closeModal('settings-modal');
-      showToast('Einstellungen gespeichert.');
     }
 
     function escapeHtml(str) {
@@ -1008,12 +941,11 @@
       },
       writePdf(doc) { return exportToPDF(appData, doc); },
       canReload() {
-        return !document.querySelector('#settings-modal:not(.hidden)');
+        return !document.getElementById('inline-confirm-modal');
       }
     };
 
     window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('app-version').textContent = APP_VERSION;
       if (club) loadData();
       else location.replace('./');
     });
