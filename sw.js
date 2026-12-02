@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix = 'dartverein-nbv2-';
-const cacheName = prefix + '1.3.4';
+const cacheName = prefix + '1.3.5';
 const assets = [
   './', './index.html', './fine.html', './style.css', './app.js', './report.js', './model.js',
   './lizenz.html', './ledger.js', './pwa.js', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png',

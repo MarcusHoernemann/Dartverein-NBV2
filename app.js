@@ -155,7 +155,9 @@
     editingDay = edit;
     const day = activeDay();
     $('day-title').textContent = edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag';
+    $('day-edit-hint').hidden = !edit;
     $('day-start-hint').hidden = edit;
+    $('day-start-from-edit').hidden = !edit;
     $('day-submit').textContent = edit ? 'Speichern' : 'Spieltag starten';
     $('day-name').value = edit ? day.title : 'Dart Spieltag';
     $('day-date').value = edit ? day.date : model.today();
@@ -282,7 +284,7 @@
     const title = $('day-name').value.trim();
     const date = $('day-date').value;
     if (!title || !model.validDate(date)) return;
-    if (editingDay) {
+    if (editingDay && event.submitter !== $('day-start-from-edit')) {
       const next = structuredClone(data);
       const day = activeDay(next);
       Object.assign(day, { title, date });
@@ -294,6 +296,7 @@
     } else {
       if (fineView()?.canReload() === false && !window.confirm('Offene Eingaben in der Strafkasse verwerfen?')) return;
       if (!createDay(date, title)) return;
+      status('Neuer Spieltag gestartet. Frühere Spieltage und ihre PDF-Exporte bleiben in der Spieltagsauswahl verfügbar.');
     }
     $('day-dialog').close();
   };
