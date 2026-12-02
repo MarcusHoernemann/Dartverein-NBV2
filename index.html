@@ -24,17 +24,24 @@
       <img src="./logo.png" width="46" height="46" alt="">
       <div class="brand-name"><h1>Dartdesk</h1><p id="club-label" hidden></p></div>
       <button id="install" class="secondary" hidden>App installieren</button>
-      <button id="update" class="secondary">Nach Update suchen</button>
     </div>
   </header>
   <main class="wrap">
     <p id="status" role="status" hidden></p>
     <div class="toolbar">
       <label for="day-picker">Spieltag</label>
-      <select id="day-picker"></select>
-      <button id="edit-day">Bearbeiten</button>
+      <div class="day-control">
+        <select id="day-picker"></select>
+        <button id="edit-day" type="button" aria-label="Spieltag bearbeiten" title="Spieltag bearbeiten">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+            <path d="m15 5 4 4"/>
+          </svg>
+        </button>
+      </div>
       <button id="new-day">Neuer Spieltag</button>
-      <button id="open-club">Vereinsname &amp; Spieler</button>
+      <button id="open-club">Konfig</button>
       <button id="open-backup">Sicherung</button>
     </div>
     <nav class="views" aria-label="Ansichten">
@@ -77,6 +84,8 @@
     <footer class="app-credit">
       Entwickelt von Marcus Hörnemann · <a href="./lizenz.html">Lizenz</a> ·
       <a href="https://github.com/MarcusHoernemann/Dartverein-NBV2">Quellcode</a>
+      <button id="update" type="button">Nach Update suchen</button>
+      <p id="update-status" role="status" hidden></p>
     </footer>
   </main>
   <dialog id="day-dialog" aria-labelledby="day-title">
@@ -92,7 +101,7 @@
   </dialog>
   <dialog id="club-dialog" aria-labelledby="club-title">
     <form id="club-form">
-      <h2 id="club-title">Vereinsname &amp; Spieler</h2>
+      <h2 id="club-title">Konfig</h2>
       <label>Vereinsname<input id="club-name" maxlength="100"></label>
       <fieldset class="club-roster">
         <legend>Spielerkader</legend>

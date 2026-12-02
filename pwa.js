@@ -2,6 +2,7 @@
 
 (() => {
   const button = document.getElementById('update');
+  const updateStatus = document.getElementById('update-status');
   const install = document.getElementById('install');
   const { status } = window.ClubApp;
   let prompt;
@@ -42,10 +43,10 @@
     hadController = true;
   });
 
-  function updateReady() {
+  function updateReady(statusElement) {
     if (!registration.waiting || !navigator.serviceWorker.controller) return false;
     button.textContent = 'Jetzt aktualisieren';
-    status('Ein App-Update steht bereit.');
+    status('Ein App-Update steht bereit.', false, statusElement);
     return true;
   }
 
@@ -75,11 +76,11 @@
     button.disabled = true;
     try {
       await registration.update();
-      if (!updateReady()) {
-        status(registration.installing ? 'App-Update wird geladen.' : 'Die App ist aktuell.');
+      if (!updateReady(updateStatus)) {
+        status(registration.installing ? 'App-Update wird geladen.' : 'Die App ist aktuell.', false, updateStatus);
       }
     } catch {
-      status('Die Update-Prüfung benötigt eine Internetverbindung.', true);
+      status('Die Update-Prüfung benötigt eine Internetverbindung.', true, updateStatus);
     } finally {
       checking = false;
       button.disabled = false;
