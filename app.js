@@ -112,7 +112,9 @@
 
   function renderDayPicker() {
     const days = [...data.days].reverse().sort((a, b) => b.date.localeCompare(a.date));
-    $('day-picker').replaceChildren(...days.map(day => new Option(pdfLabel(day), day.id)));
+    const options = days.map(day => new Option(pdfLabel(day), day.id));
+    options.push(new Option('+ Neuer Spieltag', ''));
+    $('day-picker').replaceChildren(...options);
     $('day-picker').value = data.activeId;
   }
 
@@ -276,7 +278,6 @@
   };
 
   ReportView.bind(window.ClubApp);
-  $('new-day').onclick = () => openDayDialog(false);
   $('edit-day').onclick = () => openDayDialog(true);
   $('day-form').onsubmit = event => {
     event.preventDefault();
@@ -300,8 +301,14 @@
   };
 
   $('day-picker').onchange = event => {
+    const picker = event.currentTarget;
+    if (picker.value === '') {
+      picker.value = data.activeId;
+      openDayDialog(false);
+      return;
+    }
     const next = structuredClone(data);
-    next.activeId = event.target.value;
+    next.activeId = picker.value;
     if (fineView()?.canReload() === false && !window.confirm('Offene Eingaben in der Strafkasse verwerfen?')) {
       renderDayPicker();
       return;
