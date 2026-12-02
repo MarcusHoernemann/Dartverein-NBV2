@@ -164,94 +164,11 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
-
-        <!-- Unter 36 Punkte (0,50 €) -->
-        <button onclick="liveBookPenalty(0.50, 'Unter 36 Punkte geworfen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
-          <div class="flex items-center justify-between w-full">
-            <span class="w-6 h-6 rounded-lg bg-red-500/20 text-red-400 font-black text-xs flex items-center justify-center">36</span>
-            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+0,50 €</span>
-          </div>
-          <div class="mt-2">
-            <div class="font-black text-xs sm:text-sm text-white">&lt; 36 Punkte</div>
-            <div class="text-[10px] text-slate-400">Ausrutscher</div>
-          </div>
-        </button>
-
-        <!-- Unter 11 Punkte (1,00 €) -->
-        <button onclick="liveBookPenalty(1.00, 'Unter 11 Punkte geworfen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
-          <div class="flex items-center justify-between w-full">
-            <span class="w-6 h-6 rounded-lg bg-red-500/20 text-red-400 font-black text-xs flex items-center justify-center">11</span>
-            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+1,00 €</span>
-          </div>
-          <div class="mt-2">
-            <div class="font-black text-xs sm:text-sm text-white">&lt; 11 Punkte</div>
-            <div class="text-[10px] text-slate-400">Tiefpunkt</div>
-          </div>
-        </button>
-
-        <!-- Lakritz werfen (1,00 €) -->
-        <button onclick="liveBookPenalty(1.00, 'Lakritz werfen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
-          <div class="flex items-center justify-between w-full">
-            <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-black text-xs flex items-center justify-center">🍬</span>
-            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+1,00 €</span>
-          </div>
-          <div class="mt-2">
-            <div class="font-black text-xs sm:text-sm text-white">Lakritz werfen</div>
-            <div class="text-[10px] text-slate-400">Schwarzes Außenfeld</div>
-          </div>
-        </button>
-
-        <!-- Mit Bull-off ausmachen (2,00 €) -->
-        <button onclick="liveBookPenalty(2.00, 'Mit Bull-off ausgemacht')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-red-950/40 border-2 border-board-border hover:border-red-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md">
-          <div class="flex items-center justify-between w-full">
-            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 font-black text-xs flex items-center justify-center">🎯</span>
-            <span class="font-mono font-black text-xs sm:text-sm text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+2,00 €</span>
-          </div>
-          <div class="mt-2">
-            <div class="font-black text-xs sm:text-sm text-white">Bull-off</div>
-            <div class="text-[10px] text-slate-400">Ausgemacht mit Ausbullen</div>
-          </div>
-        </button>
-
-        <!-- Ohne Trikot spielen (2,50 €) -->
-        <button onclick="liveBookPenalty(2.50, 'Ohne Trikot spielen')" class="tap-btn p-2.5 sm:p-3.5 bg-board-card hover:bg-purple-950/40 border-2 border-board-border hover:border-purple-500/70 rounded-xl sm:rounded-2xl flex flex-col justify-between text-left shadow-md col-span-2">
-          <div class="flex items-center justify-between w-full">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-400 font-black text-xs flex items-center justify-center">👕</span>
-              <span class="font-black text-xs sm:text-sm text-white">Ohne Trikot spielen</span>
-            </div>
-            <span class="font-mono font-black text-xs sm:text-red-400 bg-red-950/80 px-2 py-0.5 rounded-lg border border-red-800/60">+2,50 €</span>
-          </div>
-          <div class="text-[10px] text-slate-400 mt-1">Vereinstrikot / Dresscode vergessen</div>
-        </button>
-
-        <!-- Quick Custom Penalty Form -->
-        <div class="p-2.5 bg-board-card border-2 border-board-border rounded-xl sm:rounded-2xl flex flex-col justify-center col-span-2 shadow-md">
-          <span class="text-[10px] font-bold uppercase text-slate-400 mb-1">Freie / Sonstige Strafe</span>
-          <div class="flex gap-1.5">
-            <input type="text" id="live-custom-reason" placeholder="z. B. Bouncer..." class="flex-1 min-w-0 bg-board-dark border border-board-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500">
-            <input type="text" id="live-custom-amount" inputmode="decimal" placeholder="€" class="w-16 bg-board-dark border border-board-border rounded-lg px-2 py-1.5 text-xs text-white text-center font-mono placeholder-slate-500 focus:outline-none focus:border-red-500">
-            <button onclick="liveBookCustomPenalty()" class="px-3 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold tap-btn shrink-0">
-              Buchen
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 180 / 171 / 162 Button -->
-      <button onclick="liveTrigger180ForActivePlayer()" class="tap-btn w-full p-2.5 sm:p-3 bg-board-card hover:bg-amber-950/30 border-2 border-amber-500/60 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2 text-white shadow-md text-left">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
-            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
-          </div>
-          <span class="text-xs sm:text-sm font-black tracking-tight whitespace-nowrap">180 / 171 / 162</span>
-        </div>
-        <div class="shrink-0 flex items-center gap-1.5 bg-board-dark px-2 py-1 rounded-lg border border-board-border">
-          <span class="font-normal text-[10px] text-amber-200/90">Andere Mitspieler</span>
-          <span class="font-mono font-black text-xs sm:text-sm text-amber-400">+1,00 €</span>
-        </div>
-      </button>
+      <div id="live-penalties" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5"></div>
+      <p id="live-penalties-empty" class="hidden text-xs text-slate-400">
+        Keine Strafen hinterlegt.
+        <button type="button" class="underline" onclick="club.openClub()">Konfig öffnen</button>
+      </p>
     </div>
 
     <!-- Live Game Log for this specific active player -->
@@ -488,9 +405,6 @@
       closeActiveGameView();
       closeModal('settings-modal');
       document.getElementById('archive-dialog').close();
-      for (const id of ['live-custom-reason', 'live-custom-amount']) {
-        document.getElementById(id).value = '';
-      }
       renderSession();
     }
 
@@ -539,6 +453,7 @@
       document.getElementById('active-player-total').innerText = Ledger.money(player.fineCents);
 
       renderActivePlayerHistory();
+      renderPenaltyButtons();
 
       document.getElementById('view-dashboard').classList.add('hidden');
       document.getElementById('view-active-game').classList.remove('hidden');
@@ -563,26 +478,45 @@
       lucide.createIcons();
     }
 
-    function liveBookPenalty(amount, reason) {
-      const player = appData.players.find(player => player.id === activePlayerId);
-      const cents = Ledger.parseMoney(String(amount));
-      if (!player || !Ledger.book(appData, [player], cents, reason)) {
-        showToast('Bitte einen gültigen positiven Betrag eingeben.', true);
-        return false;
-      }
-      if (!saveData()) return false;
-      refreshActivePlayer();
-      showToast(`+${Ledger.money(cents)} gebucht`);
-      return true;
+    function renderPenaltyButtons() {
+      const penalties = club.penalties();
+      const list = document.getElementById('live-penalties');
+      list.replaceChildren(...penalties.map(penalty => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tap-btn p-2.5 bg-board-card hover:bg-red-950/40 border border-board-border rounded-xl text-left';
+        const name = document.createElement('span');
+        name.className = 'block break-words text-sm font-bold text-white';
+        name.textContent = penalty.name;
+        const amount = document.createElement('span');
+        amount.className = 'block text-xs text-amber-400';
+        amount.textContent = `${Ledger.money(penalty.cents)}${penalty.group ? ' je Mitspieler außer Werfer' : ''}`;
+        button.append(name, amount);
+        button.addEventListener('click', () => liveBookPenalty(penalty));
+        return button;
+      }));
+      document.getElementById('live-penalties-empty').classList.toggle('hidden', penalties.length > 0);
     }
 
-    function liveBookCustomPenalty() {
-      const reasonInput = document.getElementById('live-custom-reason');
-      const amountInput = document.getElementById('live-custom-amount');
-      if (liveBookPenalty(amountInput.value, reasonInput.value.trim() || 'Sonstige Strafe')) {
-        reasonInput.value = '';
-        amountInput.value = '';
+    function liveBookPenalty(penalty) {
+      const player = appData.players.find(player => player.id === activePlayerId);
+      if (!player?.participating) return;
+      const recipients = penalty.group
+        ? appData.players.filter(other => other.participating && other.id !== player.id)
+        : [player];
+      if (!recipients.length) {
+        showToast('Für diese Strafe muss mindestens ein weiterer Spieler teilnehmen.', true);
+        return;
       }
+      const reason = penalty.group ? `${penalty.name} durch ${player.name}` : penalty.name;
+      if (!Ledger.book(appData, recipients, penalty.cents, reason, penalty.group ? player.id : undefined)) {
+        showToast('Die Buchung überschreitet den zulässigen Betrag.', true);
+        return;
+      }
+      if (!saveData()) return;
+      refreshActivePlayer();
+      showToast(penalty.group ? `${Ledger.money(penalty.cents)} je Mitspieler gebucht.`
+        : `+${Ledger.money(penalty.cents)} gebucht.`);
     }
 
     function undoActivePlayerLastPenalty() {
@@ -593,21 +527,6 @@
       if (!saveData()) return;
       refreshActivePlayer();
       showToast('Buchung storniert.');
-    }
-
-    function liveTrigger180ForActivePlayer() {
-      const scorer = appData.players.find(player => player.id === activePlayerId);
-      if (!scorer || !scorer.participating) return;
-      const recipients = appData.players.filter(player => player.participating && player.id !== scorer.id);
-      if (!recipients.length) {
-        showToast('Mindestens 2 Mitspieler erforderlich.', true);
-        return;
-      }
-      if (!Ledger.book(appData, recipients, 100, `180/171/162 durch ${scorer.name}`, scorer.id)) {
-        showToast('Die Gruppenbuchung überschreitet den zulässigen Betrag.', true);
-        return;
-      }
-      if (saveData()) showToast('180/171/162 gebucht. Alle anderen Mitspieler +1,00 €.');
     }
 
     function renderActivePlayerHistory() {
@@ -1030,23 +949,18 @@
         currentY = 20;
       }
 
-      // Catalog reference table in PDF
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(17, 24, 39);
-      doc.text("Offizieller Strafenkatalog:", 14, currentY);
-      currentY += 4;
+      doc.text('Aktuell hinterlegte Strafregeln', 14, currentY);
 
       doc.autoTable({
-        startY: currentY,
+        startY: currentY + 4,
         head: [['Regel / Strafe', 'Betrag']],
         body: [
-          ['Unter 36 Punkte werfen', '0,50 €'],
-          ['Unter 11 Punkte werfen', '1,00 €'],
-          ['Lakritz werfen', '1,00 €'],
-          ['Mit Bull-off ausmachen', '2,00 €'],
-          ['1 Spieler wirft 180, 171 oder 162', 'Alle anderen Mitspieler zahlen je 1,00 €'],
-          ['Ohne Trikot spielen', '2,50 €'],
+          ...club.penalties().map(penalty => [penalty.name, penalty.group
+            ? `${Ledger.money(penalty.cents)} je Mitspieler außer dem Werfer`
+            : Ledger.money(penalty.cents)]),
           ['Nicht gespielt', 'Durchschnitt der Spieler mit Strafen']
         ],
         theme: 'plain',
@@ -1080,7 +994,10 @@
         appData = club.getFine();
         persistedData = JSON.stringify(appData);
         renderAll();
-        if (activePlayerId) refreshActivePlayer();
+        if (activePlayerId) {
+          refreshActivePlayer();
+          renderPenaltyButtons();
+        }
         if (document.getElementById('archive-dialog').open) renderArchive();
       },
       syncHeader() {
@@ -1091,8 +1008,7 @@
       },
       writePdf(doc) { return exportToPDF(appData, doc); },
       canReload() {
-        return !document.querySelector('#settings-modal:not(.hidden)') &&
-          !['live-custom-reason', 'live-custom-amount'].some(id => document.getElementById(id)?.value.trim());
+        return !document.querySelector('#settings-modal:not(.hidden)');
       }
     };
 

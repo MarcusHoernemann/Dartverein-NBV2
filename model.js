@@ -16,6 +16,15 @@ const ClubModel = (() => {
   const legacyRosterSize = 6;
   const sides = ['home', 'away'];
   const disciplines = ['301 Single out', '301 Master out', '501 Master out', '501 Double out'];
+  const penaltyLimit = 10;
+  const defaultPenalties = [
+    { name: 'Unter 36 Punkte geworfen', cents: 50, group: false },
+    { name: 'Unter 11 Punkte geworfen', cents: 100, group: false },
+    { name: 'Lakritz werfen', cents: 100, group: false },
+    { name: 'Mit Bull-off ausgemacht', cents: 200, group: false },
+    { name: 'Ohne Trikot spielen', cents: 250, group: false },
+    { name: '180/171/162', cents: 100, group: true }
+  ];
   const reportFields = ['league', 'number', 'highScore', 'highFinish', 'shortGame', 'bullEye', 'notes'];
   const dateOnly = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part, index) => String(part).padStart(index ? 2 : 4, '0')).join('-');
@@ -28,15 +37,16 @@ const ClubModel = (() => {
     ({ id: crypto.randomUUID(), date, title, fine: null, report: null });
   const initial = () => {
     const day = newDay();
-    return { activeId: day.id, config: { clubName: '' }, members: [], days: [day] };
+    return { activeId: day.id, config: { clubName: '', league: '', discipline: disciplines[0], penalties: structuredClone(defaultPenalties) }, members: [], days: [day] };
   };
   const blankSlot = () => ({ id: '', name: '', pass: '' });
   const blankTeam = () => ({
     name: '', captain: '', roster: Array.from({ length: rosterSize }, blankSlot)
   });
-  const blankReport = (clubName = '') => ({
-    role: 'home', discipline: disciplines[0],
+  const blankReport = (clubName = '', { league = '', discipline = disciplines[0] } = {}) => ({
+    role: 'home',
     ...Object.fromEntries(reportFields.map(key => [key, ''])),
+    league, discipline,
     home: { ...blankTeam(), name: clubName }, away: blankTeam(),
     scores: pairings.map(() => [0, 0]),
     changes: Array.from({ length: 3 }, () => Object.fromEntries(
@@ -88,8 +98,18 @@ const ClubModel = (() => {
 
   const validClubName = value => string(value) && value.length <= 100 && value === value.trim() && !/[\r\n]/.test(value);
 
+  function validConfig(config, Ledger) {
+    return validClubName(config?.clubName) &&
+      (config.league === undefined || validClubName(config.league)) &&
+      (config.discipline === undefined || disciplines.includes(config.discipline)) &&
+      (config.penalties === undefined || (Array.isArray(config.penalties) &&
+        config.penalties.length <= penaltyLimit && config.penalties.every(penalty =>
+          penalty && validClubName(penalty.name) && penalty.name &&
+          Ledger.validCents(penalty.cents) && penalty.cents > 0 && typeof penalty.group === 'boolean')));
+  }
+
   function validate(data, Ledger) {
-    if (!data || (data.config !== undefined && !validClubName(data.config?.clubName)) ||
+    if (!data || (data.config !== undefined && !validConfig(data.config, Ledger)) ||
         !Array.isArray(data.members) || !data.members.every(member =>
         member && id(member.id) && name(member.name) && typeof member.fineRoster === 'boolean') ||
         !uniqueIds(data.members) || !Array.isArray(data.days) || !data.days.length) return false;
@@ -104,12 +124,17 @@ const ClubModel = (() => {
   }
 
   function upgrade(data) {
+    const reports = [...data.days].reverse().sort((a, b) => b.date.localeCompare(a.date))
+      .map(day => day.report).filter(Boolean);
     if (data.config === undefined) {
-      const latest = [...data.days].reverse().sort((a, b) => b.date.localeCompare(a.date))
-        .find(({ report }) => report?.[report.role].name.trim());
-      const clubName = latest?.report[latest.report.role].name.trim() || '';
+      const latest = reports.find(report => report[report.role].name.trim());
+      const clubName = latest?.[latest.role].name.trim() || '';
       data.config = { clubName: validClubName(clubName) ? clubName : '' };
     }
+    const league = reports.find(report => validClubName(report.league.trim()) && report.league.trim())?.league;
+    data.config.league ??= league?.trim() || '';
+    data.config.discipline ??= reports[0]?.discipline || disciplines[0];
+    data.config.penalties ??= structuredClone(defaultPenalties);
     for (const { report } of data.days) {
       if (!report) continue;
       for (const side of sides) {
@@ -253,7 +278,7 @@ const ClubModel = (() => {
     return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 
-  return { sides, reserveSlots, disciplines, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
+  return { sides, reserveSlots, disciplines, penaltyLimit, reportFields, today, dateLabel, validDate, newDay, initial, blankReport,
     fineForDay, memberName, validate, validClubName, upgrade, renameFinePlayers, fixtures, swapSides, importFine, totals, statistics };
 })();
 

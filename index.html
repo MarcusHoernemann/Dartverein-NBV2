@@ -107,6 +107,22 @@
     <form id="club-form">
       <h2 id="club-title">Konfig</h2>
       <label>Vereinsname<input id="club-name" maxlength="100"></label>
+      <div class="fields">
+        <label>Liga-Gruppe<input id="club-league" maxlength="100"></label>
+        <label>Disziplin<select id="club-discipline"></select></label>
+      </div>
+      <fieldset class="club-roster">
+        <legend>Strafen</legend>
+        <p class="hint">Bis zu zehn Strafen. Eine leere Zeile wird übersprungen.</p>
+        <div id="penalty-list"></div>
+        <template id="penalty-row">
+          <div class="penalty-row">
+            <label>Name<input class="penalty-name" maxlength="100"></label>
+            <label>Betrag in €<input class="penalty-amount" inputmode="decimal" placeholder="0,00"></label>
+            <label class="penalty-group"><input type="checkbox">Alle Mitspieler außer dem Werfer</label>
+          </div>
+        </template>
+      </fieldset>
       <fieldset class="club-roster">
         <legend>Spielerkader</legend>
         <p class="hint">Diese Spieler stehen im Spielbericht und in der Strafkasse zur Verfügung.</p>
@@ -122,7 +138,7 @@
   </dialog>
   <dialog id="backup-dialog" aria-labelledby="backup-title">
     <h2 id="backup-title">Datensicherung</h2>
-    <p>Eine JSON-Datei enthält den Vereinsnamen, den Kader, alle Spieltage, Buchungen und Spielberichte. Die Einsatzstatistik wird daraus berechnet.</p>
+    <p>Eine JSON-Datei enthält die Konfig, den Kader, alle Spieltage, Buchungen und Spielberichte. Die Einsatzstatistik wird daraus berechnet.</p>
     <div class="toolbar">
       <button id="backup-export">JSON exportieren</button>
       <button id="backup-import">JSON importieren</button>

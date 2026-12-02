@@ -135,3 +135,21 @@ td:not(:first-child), th:not(:first-child) { text-align: center; }
   .teams { grid-template-columns: 1fr; }
   iframe { height: max(440px, calc(100dvh - 270px)); }
 }
+
+#club-form > .fields { margin-top: .65rem; }
+#club-form > .fields label { margin-top: 0; }
+.penalty-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.5rem, .45fr);
+  gap: .35rem .65rem;
+  padding: .55rem 0;
+}
+.penalty-row + .penalty-row { border-top: 1px solid var(--border); }
+.penalty-row label + label { margin-top: 0; }
+.penalty-row .penalty-group {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  font-size: .88rem;
+}
+#report-form input[readonly] { color: var(--muted); }

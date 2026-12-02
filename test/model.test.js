@@ -112,12 +112,18 @@ test('Alte Wechsel und Vereinsnamen werden bei der Migration übernommen', () =>
   delete data.config;
   model.swapSides(report);
   report.away.name = 'Dartclub Test';
+  report.league = 'Liga aus Bestand';
+  report.discipline = '501 Double out';
   for (const change of report.changes) {
     for (const side of model.sides) change[side].splice(2);
   }
   assert.equal(model.validate(data, Ledger), true);
   model.upgrade(data);
-  assert.deepEqual(data.config, { clubName: 'Dartclub Test' });
+  assert.equal(data.config.clubName, 'Dartclub Test');
+  assert.equal(data.config.league, 'Liga aus Bestand');
+  assert.equal(data.config.discipline, report.discipline);
+  assert.equal(data.config.penalties.length, 6);
+  assert.equal(data.config.penalties.find(penalty => penalty.name === '180/171/162').group, true);
   assert.equal(model.blankReport(data.config.clubName).home.name, 'Dartclub Test');
   assert.deepEqual(report.changes[0].away, [[1, 5], [0, 0], [0, 0], [0, 0]]);
   assert.ok(report.changes.every(change => model.sides.every(side => change[side].length === 4)));
@@ -168,4 +174,21 @@ test('Die Strafkasse ergänzt den gemeinsamen Kader ohne bestehende Spieltagsdat
   assert.deepEqual(fresh.players.map(player => [player.id, player.fineCents]), [
     [starter.id, 0], [reserve.id, 0]
   ]);
+});
+
+test('Ligaangaben und bis zu zehn Strafregeln werden mit der Konfig gesichert', () => {
+  const data = model.initial();
+  data.config.league = 'Gruppe A';
+  data.config.discipline = '501 Double out';
+  data.config.penalties = Array.from({ length: 10 }, (_, index) =>
+    ({ name: `Strafe ${index + 1}`, cents: 125, group: index === 0 }));
+  assert.equal(model.validate(data, Ledger), true);
+  const report = model.blankReport('', data.config);
+  assert.equal(report.league, 'Gruppe A');
+  assert.equal(report.discipline, '501 Double out');
+  data.config.penalties.push({ name: 'Strafe 11', cents: 100, group: false });
+  assert.equal(model.validate(data, Ledger), false);
+  data.config.penalties.pop();
+  data.config.penalties[0].cents = 0;
+  assert.equal(model.validate(data, Ledger), false);
 });

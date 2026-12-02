@@ -52,6 +52,7 @@
   const activeDay = (state = data) => state.days.find(day => day.id === state.activeId);
   const nameKey = name => name.trim().toLocaleLowerCase('de-DE');
   const clubName = () => data.config.clubName;
+  const reportDefaults = () => ({ league: data.config.league, discipline: data.config.discipline });
   const fineView = () => frame.contentWindow?.FineView;
   const pdfLabel = day => `${model.dateLabel(day.date)} · ${day.title}`;
 
@@ -121,7 +122,7 @@
   }
 
   function renderReport() {
-    ReportView.render(activeDay(), data.members, clubName());
+    ReportView.render(activeDay(), data.members, clubName(), reportDefaults());
   }
 
   function refreshExports() {
@@ -272,7 +273,8 @@
 
   window.ClubApp = {
     getFine, saveFine, openClub: () => $('open-club').click(), activeDay: () => structuredClone(activeDay()),
-    members: () => data.members, clubName, saveReport, changeDate, status,
+    members: () => data.members, clubName, reportDefaults, saveReport, changeDate, status,
+    penalties: () => structuredClone(data.config.penalties),
     canReload: () => fineView()?.canReload() !== false &&
       !document.querySelector('dialog[open]')
   };
@@ -318,8 +320,25 @@
     renderAll();
   };
 
+  $('club-discipline').replaceChildren(...model.disciplines.map(value => new Option(value, value)));
   $('open-club').onclick = () => {
     $('club-name').value = clubName();
+    $('club-league').value = data.config.league;
+    $('club-discipline').value = data.config.discipline;
+    const penaltyList = $('penalty-list');
+    penaltyList.replaceChildren();
+    for (let index = 0; index < model.penaltyLimit; index++) {
+      const row = $('penalty-row').content.cloneNode(true);
+      const penalty = data.config.penalties[index];
+      row.querySelector('.penalty-name').setAttribute('aria-label', `Name der Strafe ${index + 1}`);
+      row.querySelector('.penalty-amount').setAttribute('aria-label', `Betrag der Strafe ${index + 1} in Euro`);
+      if (penalty) {
+        row.querySelector('.penalty-name').value = penalty.name;
+        row.querySelector('.penalty-amount').value = (penalty.cents / 100).toFixed(2).replace('.', ',');
+        row.querySelector('[type=checkbox]').checked = penalty.group;
+      }
+      penaltyList.append(row);
+    }
     $('member-list').replaceChildren();
     data.members.forEach(addMemberField);
     addMemberField();
@@ -331,7 +350,25 @@
   $('club-form').onsubmit = event => {
     event.preventDefault();
     const name = $('club-name').value.trim();
-    if (!model.validClubName(name)) return;
+    const league = $('club-league').value.trim();
+    const discipline = $('club-discipline').value;
+    if (!model.validClubName(name) || !model.validClubName(league)) return;
+    const penalties = [];
+    for (const row of $('penalty-list').children) {
+      const nameField = row.querySelector('.penalty-name');
+      const amountField = row.querySelector('.penalty-amount');
+      const penaltyName = nameField.value.trim();
+      const group = row.querySelector('[type=checkbox]').checked;
+      if (!penaltyName && !amountField.value.trim() && !group) continue;
+      const cents = Ledger.parseMoney(amountField.value);
+      if (!penaltyName || !cents) {
+        status('Bitte gib für jede verwendete Strafe einen Namen und einen Betrag größer als 0 € ein.',
+          true, $('club-status'));
+        (penaltyName ? amountField : nameField).focus();
+        return;
+      }
+      penalties.push({ name: penaltyName, cents, group });
+    }
     const existing = new Map(data.members.map(member => [member.id, member]));
     const entries = Array.from($('member-list').querySelectorAll('input'), field => ({
       field, name: field.value.trim(), member: existing.get(field.dataset.memberId)
@@ -350,7 +387,12 @@
       return;
     }
     const next = structuredClone(data);
-    next.config.clubName = name;
+    next.config = { clubName: name, league, discipline, penalties };
+    const report = activeDay(next).report;
+    if (report) {
+      if (league !== data.config.league) report.league = league;
+      if (discipline !== data.config.discipline) report.discipline = discipline;
+    }
     next.members = entries.map(({ member, name }) => member
       ? { ...member, name } : { id: Ledger.newId(), name, fineRoster: false });
     const renamed = new Map(entries.filter(({ member, name }) => member && member.name !== name)

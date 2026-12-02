@@ -2,7 +2,7 @@
 
 const ReportView = (() => {
   const form = document.getElementById('report-form');
-  const { sides, reserveSlots, disciplines, fixtures, totals, memberName } = ClubModel;
+  const { sides, reserveSlots, fixtures, totals, memberName } = ClubModel;
   const sideLabel = side => side === 'home' ? 'Heim' : 'Gast';
   const slotLabel = (side, slot) => (side === 'home' ? 'H' : 'G') + slot;
   const reportLabels = {
@@ -66,15 +66,15 @@ const ReportView = (() => {
     return `<h3>Block ${block + 1}</h3>${rows}${changes}`;
   }
 
-  function render(day, members, clubName) {
-    const report = day.report || ClubModel.blankReport(clubName);
+  function render(day, members, clubName, defaults) {
+    const report = day.report || ClubModel.blankReport(clubName, defaults);
     const games = fixtures(report);
     form.innerHTML = `<div class="fields">
       <label>Mannschaft${select('role', [['home', 'Heim'], ['away', 'Gast']], report.role, 'Mannschaft')}</label>
       <label>Datum<input type="date" data-field="date" value="${day.date}"></label>
-      <label>Liga-Gruppe${input('league', report.league, 'Liga-Gruppe')}</label>
+      <label>Liga-Gruppe<input value="${escape(report.league)}" readonly></label>
       <label>Spielnr.${input('number', report.number, 'Spielnr.')}</label>
-      <label>Disziplin${select('discipline', disciplines.map(value => [value, value]), report.discipline, 'Disziplin')}</label>
+      <label>Disziplin<input value="${escape(report.discipline)}" readonly></label>
     </div><h3>Mannschaftsaufstellung</h3><div class="teams">${sides.map(side => teamHtml(side, report, members)).join('')}</div>
     ${[0, 1, 2, 3].map(block => blockHtml(report, members, block, games)).join('')}
     <p id="totals"></p><h3>Bestleistungen</h3><div class="fields">
@@ -111,7 +111,8 @@ const ReportView = (() => {
           (event.type === 'change' && event.target.tagName !== 'SELECT' && event.target.type !== 'date')) return;
       const day = app.activeDay();
       const clubName = app.clubName();
-      const report = day.report || ClubModel.blankReport(clubName);
+      const defaults = app.reportDefaults();
+      const report = day.report || ClubModel.blankReport(clubName, defaults);
       const members = app.members();
       const value = event.target.value;
       if (field === 'date') {
@@ -131,7 +132,7 @@ const ReportView = (() => {
         }
         target[keys.at(-1)] = field.startsWith('changes.') ? Number(value) : value;
       }
-      if (!app.saveReport(report) || field === 'role') render(app.activeDay(), members, clubName);
+      if (!app.saveReport(report) || field === 'role') render(app.activeDay(), members, clubName, defaults);
       else renderResults(report, members);
     }
     form.addEventListener('input', update);
@@ -141,12 +142,13 @@ const ReportView = (() => {
       const [index, column] = box.dataset.score.split('.').map(Number);
       const day = app.activeDay();
       const clubName = app.clubName();
-      const report = day.report || ClubModel.blankReport(clubName);
+      const defaults = app.reportDefaults();
+      const report = day.report || ClubModel.blankReport(clubName, defaults);
       const set = Number(box.value);
       report.scores[index][column] = box.checked ? set : set - 1;
       const members = app.members();
       if (app.saveReport(report)) renderResults(report, members);
-      else render(app.activeDay(), members, clubName);
+      else render(app.activeDay(), members, clubName, defaults);
     });
   }
 

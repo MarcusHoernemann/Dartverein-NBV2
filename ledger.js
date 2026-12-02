@@ -186,7 +186,7 @@ const Ledger = (() => {
     };
   }
 
-  return { newId, money, parseMoney, initialSession, emptyPlayer, migrateLegacy, validate,
+  return { newId, money, parseMoney, validCents, initialSession, emptyPlayer, migrateLegacy, validate,
     due, outstanding, stats, log, book, undo, breakdown, nextSession };
 })();
 
